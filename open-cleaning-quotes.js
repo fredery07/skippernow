@@ -37,7 +37,7 @@ window.showCleaningQuotes = showCleaningQuotes;
 async function mount(){
  const p=(typeof currentProfile!=="undefined")?currentProfile:null;
  const area=document.getElementById("dashMain");
- if(!area||!p||p.role!=="client"||area.dataset.snCleaningChecked||area.querySelector("[data-sn-cleaning-quotes]"))return;
+ if(!area||!p||p.role==="admin"||p.suspended||area.dataset.snCleaningChecked||area.querySelector("[data-sn-cleaning-quotes]"))return;
  // Only show this client-side service shortcut on the requests tab.
  const active=document.querySelector('.dash-side [data-panel="requests"].active');
  if(!active)return;
