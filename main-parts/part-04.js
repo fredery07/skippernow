@@ -162,7 +162,7 @@ async function openDirectRequest(proId){
   directRequestTarget = pro;
   // A returning client who follows the professional's link must land on the
   // request already sent, not on an empty form that could create a duplicate.
-  if(currentUser && currentProfile?.role === "client"){
+  if(currentUser && currentProfile && !currentProfile.suspended){
     const {data: existing} = await db.from("missions").select("id")
       .eq("client_id", currentUser.id)
       .or(`provider_id.eq.${pro.id},skipper_id.eq.${pro.id}`)
@@ -191,6 +191,7 @@ document.querySelector("#directReqForm")?.addEventListener("submit", async e=>{
   e.preventDefault();
   const msg = document.querySelector("#directReqMsg");
   if(!currentUser || !directRequestTarget) return;
+  if(currentProfile?.suspended||String(directRequestTarget.id)===String(currentUser.id)){msg.textContent=saleText("Cette demande ne peut pas être envoyée.","This request cannot be sent.","Esta solicitud no puede enviarse.");return;}
   const pro = directRequestTarget;
   const port = document.querySelector("#directReqPort").value.trim();
   const date = document.querySelector("#directReqDate").value;
@@ -641,9 +642,10 @@ function setAuthMode(mode){
   document.querySelector("#authModeCreate").classList.toggle("active", mode==="create");
   document.querySelector("#authModeLogin").classList.toggle("active", mode==="login");
   document.querySelector("#roleChoice").style.display = mode==="create" ? "grid" : "none";
+  const hint=document.querySelector("#accountRoleHint");if(hint){hint.style.display=mode==="create"?"block":"none";hint.textContent=saleText("Choisissez votre première utilisation. Votre compte vous permettra aussi de réserver et de gérer vos bateaux.","Choose your first activity. Your account also lets you book services and manage boats.","Elige tu primera actividad. Tu cuenta también permite reservar servicios y gestionar barcos.");}
   document.querySelector("#nameField").style.display = mode==="create" ? "block" : "none";
   document.querySelector("#forgotPasswordBtn").style.display = mode==="login" ? "block" : "none";
-  document.querySelector("#accountTitle").textContent = mode==="create" ? t("account.createTitle") : t("account.loginTitle");
+  document.querySelector("#accountTitle").textContent = mode==="create" ? saleText("Créer votre compte SkipperNow","Create your SkipperNow account","Crea tu cuenta SkipperNow") : t("account.loginTitle");
   document.querySelector("#authSubmit").textContent = mode==="create" ? t("account.createSubmit") : t("account.loginSubmit");
   document.querySelector("#authMessage").textContent = "";
   refreshRoleFields();
@@ -706,6 +708,7 @@ bindAccountPortAutocomplete();
 
 function openAccountModal(mode, role){
   const nextMode = mode || "create";
+  if(currentUser && currentProfile && nextMode==="create"){void openDashboard("activities");return;}
   setAuthMode(nextMode);
   if(role) setRole(role);
   openModal("accountModal");
