@@ -312,3 +312,71 @@ header #loginBtn:focus-visible,
   outline:3px solid #d59b21 !important;
   outline-offset:2px;
 }
+
+/* Unified account workspace. Scoped to non-admin dashboard. */
+#dashboardModal:has(.sn-unified-shell) .dialog.large{width:min(1200px,96vw);max-width:1200px;background:#f4f8fa}
+#dashboardModal:has(.sn-unified-shell) .dash-account{padding:14px 18px;margin:0 0 17px;border-radius:16px;background:#fff;box-shadow:none;border:1px solid #dce7eb;gap:14px}
+#dashboardModal:has(.sn-unified-shell) .dash-account h3{font-size:18px;margin:3px 0}
+#dashboardModal:has(.sn-unified-shell) .dash-account .dash-avatar{width:48px;height:48px;min-width:48px;font-size:19px;border-radius:14px}
+#dashboardModal:has(.sn-unified-shell) .dash-account-tags{margin-top:5px;gap:5px}
+#dashboardModal:has(.sn-unified-shell) .dash-account-tags span{font-size:11px;padding:3px 7px;box-shadow:none}
+#dashboardModal:has(.sn-unified-shell) .dash-account-progress p{font-size:11px}
+#dashboardModal .sn-unified-shell{grid-template-columns:215px minmax(0,1fr);gap:18px}
+#dashboardModal .sn-unified-shell .dash-side{border-radius:16px;padding:12px 9px;box-shadow:none;background:#0a2b3c;top:10px}
+#dashboardModal .sn-unified-shell .dash-side button{font-size:13px;font-weight:650;line-height:1.35;padding:9px 10px;min-height:42px}
+#dashboardModal .sn-unified-shell .dash-side button svg{width:17px;height:17px}
+#dashboardModal .sn-unified-shell .dash-main{padding:0;background:transparent;border:0;box-shadow:none;border-radius:0}
+#dashboardModal .sn-unified-shell .dash-panel-heading{font-size:19px;margin:0 0 12px}
+#dashboardModal .sn-unified-shell .dash-panel-heading:after{display:none}
+#dashboardModal .sn-mobile-menu{display:none}
+#dashboardModal .sn-account-home{color:#102d40;display:grid;gap:24px;min-width:0}
+#dashboardModal .sn-welcome{isolation:isolate;position:relative;overflow:hidden;padding:28px 26px;background:linear-gradient(115deg,#0b3046,#116775);border-radius:18px;color:white;min-height:145px;display:flex;align-items:center}
+#dashboardModal .sn-welcome-copy{position:relative;z-index:1;min-width:0;max-width:85%}
+#dashboardModal .sn-welcome-eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;color:#b5eee7}
+#dashboardModal .sn-welcome h2{color:#fff;font-size:clamp(23px,3vw,34px);line-height:1.15;margin:7px 0 9px;overflow-wrap:anywhere}
+#dashboardModal .sn-welcome p{color:#d2ebef;font-size:14px;line-height:1.5;margin:0}
+#dashboardModal .sn-welcome-mark{position:absolute;right:-15px;bottom:-48px;opacity:.13;pointer-events:none;color:#b3f7ee;transform:rotate(-12deg)}
+#dashboardModal .sn-welcome-mark svg{width:210px;height:210px;stroke-width:.7}
+#dashboardModal .sn-quick-section h3,#dashboardModal .sn-section-head h3{margin:0 0 5px;color:#102d40;font-size:18px;font-weight:800}
+#dashboardModal .sn-section-head p{margin:0 0 13px;color:#516b78;font-size:13px;line-height:1.55}
+#dashboardModal .sn-quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin-top:12px}
+#dashboardModal .sn-quick-link{background:#fff;color:#143d52;border:1px solid #dce7eb;border-radius:12px;min-height:48px;padding:11px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;text-align:left;cursor:pointer;min-width:0}
+#dashboardModal .sn-quick-link span{flex:1;min-width:0;overflow-wrap:anywhere}
+#dashboardModal .sn-quick-link svg{width:18px;height:18px;flex-shrink:0;color:#147d84}
+#dashboardModal .sn-quick-link svg:last-child{width:14px;height:14px;color:#617e8a}
+#dashboardModal .sn-activity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px}
+#dashboardModal .sn-activity-card{font:inherit;text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:18px;background:#fff;color:#153448;border:1px solid #dce7eb;border-radius:16px;cursor:pointer;min-width:0;box-shadow:0 3px 12px rgba(10,43,60,.035);transition:box-shadow .16s,border-color .16s}
+#dashboardModal .sn-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#dashboardModal .sn-activity-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 43px;height:43px;background:#eef5f8;color:#17576b;border-radius:12px}
+#dashboardModal .sn-card-book .sn-activity-icon{background:#e5f5f4;color:#087c80}
+#dashboardModal .sn-card-fleet{border-color:#b9dcd8;background:linear-gradient(140deg,#f3fbfa,#fff 70%)}
+#dashboardModal .sn-card-fleet .sn-activity-icon{background:#0b686d;color:#fff}
+#dashboardModal .sn-activity-status{color:#526a76;background:#eef3f6;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:700;line-height:1.3}
+#dashboardModal .sn-card-title{font-size:16px;font-weight:800;line-height:1.3}
+#dashboardModal .sn-card-desc{font-size:13px;color:#526b77;line-height:1.5;flex:1}
+#dashboardModal .sn-card-cta{font-size:12.5px;font-weight:800;color:#096a71;display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:6px;padding-top:12px;border-top:1px solid #e6eef0}
+#dashboardModal .sn-card-cta svg{width:17px;height:17px;flex-shrink:0}
+#dashboardModal .sn-activity-card:hover,#dashboardModal .sn-quick-link:hover{border-color:#75b9b6;box-shadow:0 6px 20px rgba(10,43,60,.08)}
+#dashboardModal .sn-activity-card:disabled{opacity:.6;cursor:wait}
+#dashboardModal .sn-help-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #dce7eb;padding-top:15px;font-size:13px;color:#526b77}
+#dashboardModal .sn-text-button{display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;color:#096a71;font:inherit;font-weight:800;cursor:pointer;text-align:left;padding:7px 0}
+#dashboardModal .sn-text-button svg{width:15px;height:15px}
+#dashboardModal .sn-secondary-setting{margin:0;font-size:12px}
+@media(max-width:900px){#dashboardModal .sn-unified-shell{grid-template-columns:175px minmax(0,1fr);gap:14px}}
+@media(max-width:760px){
+ #dashboardModal .sn-unified-shell{grid-template-columns:minmax(0,1fr);gap:12px}
+ #dashboardModal .sn-mobile-menu{display:flex;width:100%;min-height:46px;align-items:center;gap:10px;background:#0a2b3c;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+ #dashboardModal .sn-mobile-menu span{flex:1}
+ #dashboardModal .sn-mobile-menu svg{width:18px;height:18px}
+ #dashboardModal .sn-mobile-menu[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+ #dashboardModal .sn-unified-shell .dash-side{display:none;position:static;overflow:visible}
+ #dashboardModal .sn-unified-shell.sn-menu-open .dash-side{display:block}
+ #dashboardModal .sn-unified-shell .dash-side-group{display:block}
+ #dashboardModal .sn-unified-shell .dash-side button{width:100%;white-space:normal;min-height:44px}
+ #dashboardModal .sn-welcome{padding:20px;min-height:125px}
+ #dashboardModal .sn-account-home{gap:20px}
+ #dashboardModal .sn-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboardModal .sn-activity-card{padding:16px}
+}
+@media(max-width:420px){#dashboardModal .sn-activity-grid{grid-template-columns:1fr}#dashboardModal .sn-welcome-copy{max-width:100%}#dashboardModal .sn-quick-link{padding:9px 7px;gap:5px}}
+@media(prefers-reduced-motion:reduce){#dashboardModal .sn-activity-card,#dashboardModal .sn-quick-link{transition:none}}
