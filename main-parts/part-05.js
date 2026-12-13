@@ -697,13 +697,15 @@ function refreshDashboardIdentity(panel){
   if(nav && heading) heading.textContent = nav.textContent.trim();
 }
 function dashShell(navItems, activePanel){
+  const unified=navItems.some(n=>n.id==="activities");
   let lastGroup = null, rows = "";
   navItems.forEach(n=>{
     if(n.group && n.group !== lastGroup){ rows += `<div class="dash-side-group">${esc(n.group)}</div>`; lastGroup = n.group; }
-    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||""}<span>${esc(n.label)}</span></button>`;
+    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||(unified?snAccountIcon(({activities:"home","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
   });
-  return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell">
-    <aside class="dash-side">
+  return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell${unified?" sn-unified-shell":""}">
+    ${unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
+    <aside class="dash-side"${unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
       ${rows}
       <button class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>
     </aside>
@@ -711,6 +713,15 @@ function dashShell(navItems, activePanel){
   </div>`;
 }
 function bindDashNav(renderFn){
+  const menu=document.querySelector(".sn-mobile-menu");
+  const shell=menu?.closest(".sn-unified-shell");
+  if(menu&&shell){
+    const setOpen=open=>{menu.setAttribute("aria-expanded",String(open));shell.classList.toggle("sn-menu-open",open);};
+    menu.addEventListener("click",()=>setOpen(menu.getAttribute("aria-expanded")!=="true"));
+    shell.querySelector(".dash-side")?.addEventListener("click",e=>{
+      if(e.target.closest("button[data-panel]")&&window.matchMedia("(max-width:760px)").matches){setOpen(false);menu.focus();}
+    });
+  }
   document.querySelectorAll(".dash-side button").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
       if(btn.dataset.panel === "__logout"){ await logout(); return; }
@@ -743,8 +754,8 @@ let snUnifiedState = null;
 const snLabel=(fr,en,es)=>saleText(fr,en,es);
 function snUnifiedNav({professional,provider,rental}){
   const n=[
-    {id:"activities",label:snLabel("Mes activités","My activities","Mis actividades"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")},
-    {id:"requests",label:snLabel("Mes réservations et demandes","My bookings and requests","Mis reservas y solicitudes"),group:snLabel("RÉSERVER","BOOK","RESERVAR")},
+    {id:"activities",label:snLabel("Vue d’ensemble","Overview","Resumen"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")},
+    {id:"requests",label:snLabel("Mes réservations","My bookings","Mis reservas"),group:snLabel("RÉSERVER","BOOK","RESERVAR")},
     {id:"quotes",label:snLabel("Mes devis","My quotes","Mis presupuestos")}
   ];
   if(rental){
@@ -816,24 +827,60 @@ async function snSetRentalWorkspace(enabled,button){
     await renderUnifiedDashboard(enabled?"boats":"activities");
   }catch(e){button.disabled=false;alert(friendlyError(e));}
 }
+
+function snAccountIcon(name){
+ const shapes={
+ home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>',
+ boat:'<path d="M3 15h18l-3 5H6l-3-5Zm5 0V6h8v9M2 22c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/>',
+ tools:'<path d="m14 6 4 4 3-3a6 6 0 0 1-8 8l-7 7-4-4 7-7a6 6 0 0 1 8-8z"/>',
+ anchor:'<circle cx="12" cy="5" r="2.5"/><path d="M12 8v13M5 10h14M3 15c0 3 4 6 9 6s9-3 9-6M3 15l3 2M21 15l-3 2"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',
+ briefcase:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V4h8v3M3 13h18M10 13v3h4v-3"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/>',
+ file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+ wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 8V5l14-3v4m4 6h-6v4h6"/>',
+ message:'<path d="M20 11a8 8 0 0 1-8 8 10 10 0 0 1-3-.5L4 21l1.5-5A8 8 0 1 1 20 11Z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ chevron:'<path d="m6 9 6 6 6-6"/>',
+ arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+ link:'<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>'
+ };
+ return '<svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(shapes[name]||shapes.arrow)+'</svg>';
+}
 function renderUnifiedActivities(main){
-  const state=snUnifiedState,p=currentProfile;
-  const l=snLabel;
-  const card=(title,desc,action,label,secondary=false)=>'<article class="request-card" style="padding:18px;border:1px solid var(--line);border-radius:16px"><h3 style="margin:0 0 8px">'+esc(title)+'</h3><p class="muted" style="margin:0 0 14px">'+esc(desc)+'</p><button type="button" class="small-btn '+(secondary?"":"fill")+'" data-sn-activity="'+action+'">'+esc(label)+'</button></article>';
-  const proActive=state.professional&&(p.role==="skipper"||p.provider_activity==="skipper");
-  const servicesActive=state.professional&&!proActive&&p.provider_activity!=="boat_rental_pro";
-  main.innerHTML='<div class="note-box" style="margin-bottom:16px"><strong>'+esc(l("Un seul compte, toutes vos activités","One account, all your activities","Una cuenta, todas tus actividades"))+'</strong><p style="margin:8px 0 0">'+esc(l("Réservez des bateaux ou des services, gérez votre flotte et accédez à vos activités professionnelles sans créer un autre compte.","Book boats or services, manage your fleet and access professional activities without another account.","Reserva barcos o servicios, gestiona tu flota y accede a tus actividades profesionales sin crear otra cuenta."))+'</p></div>'+
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">'+
-    card(l("Louer un bateau","Rent a boat","Alquilar un barco"),l("Rechercher et réserver un bateau.","Find and book a boat.","Busca y reserva un barco."),"rent",l("Rechercher un bateau","Find a boat","Buscar un barco"))+
-    card(l("Commander une prestation","Book a service","Contratar un servicio"),l("Skipper, nettoyage, entretien ou autres services nautiques.","Skippers, cleaning, maintenance and other marine services.","Patrones, limpieza, mantenimiento y otros servicios náuticos."),"service",l("Trouver un professionnel","Find a professional","Buscar un profesional"))+
-    card(l("Proposer mes bateaux à la location","List my boats for rent","Ofrecer mis barcos en alquiler"),l("Pour les propriétaires et agences : publiez et gérez plusieurs bateaux depuis ce compte.","For owners and agencies: list and manage multiple boats from this account.","Para propietarios y agencias: publica y gestiona varios barcos desde esta cuenta."),"fleet",state.rental?l("Gérer ma flotte","Manage my fleet","Gestionar mi flota"):l("Activer la gestion de ma flotte","Enable fleet management","Activar gestión de flota"))+
-    card(l("Exercer comme skipper","Work as a skipper","Trabajar como patrón"),proActive?l("Retrouvez vos demandes et vos documents professionnels.","Access your professional requests and documents.","Consulta tus solicitudes y documentos profesionales."):l("Demandez l'activation auprès de notre équipe. Les qualifications doivent être vérifiées.","Request activation from our team. Qualifications must be verified.","Solicita la activación a nuestro equipo. Las cualificaciones deben verificarse."),proActive?"pro":"skipper",proActive?l("Mon activité","My activity","Mi actividad"):l("Demander l'activation","Request activation","Solicitar activación"))+
-    card(l("Proposer mes services nautiques","Offer marine services","Ofrecer servicios náuticos"),servicesActive?l("Retrouvez vos missions et paiements.","Access your jobs and payments.","Consulta tus servicios y pagos."):l("Nettoyage, préparation, entretien et autres services. Activation par notre équipe.","Cleaning, preparation, maintenance and other services. Activation by our team.","Limpieza, preparación, mantenimiento y otros servicios. Activación por nuestro equipo."),servicesActive?"pro":"provider",servicesActive?l("Mon activité","My activity","Mi actividad"):l("Demander l'activation","Request activation","Solicitar activación"))+
-    '</div>'+
-    (state.rental&&!state.forced&&!state.loadError?'<p style="margin-top:16px"><button type="button" class="small-btn" data-sn-activity="hide-fleet">'+esc(l("Masquer la gestion de flotte","Hide fleet management","Ocultar gestión de flota"))+'</button></p>':'')+
-    (state.loadError?'<p class="muted">'+esc(l("Certaines informations de flotte n’ont pas pu être chargées. Actualisez la page.","Some fleet information could not be loaded. Refresh the page.","No se pudo cargar parte de la información de la flota. Actualiza la página."))+'</p>':'');
+ const state=snUnifiedState,p=currentProfile,l=snLabel;
+ const proActive=state.professional&&(p.role==="skipper"||p.provider_activity==="skipper");
+ const servicesActive=state.professional&&!proActive&&p.provider_activity!=="boat_rental_pro";
+ const name=(p.full_name||"").trim();
+ const greeting=name?l("Bonjour, "+name,"Hello, "+name,"Hola, "+name):l("Bienvenue à bord","Welcome aboard","Bienvenido a bordo");
+ const card=(icon,title,desc,action,cta,status="",tone="")=>'<button type="button" class="sn-activity-card '+tone+'" data-sn-activity="'+action+'"><span class="sn-card-top"><span class="sn-activity-icon">'+snAccountIcon(icon)+'</span>'+(status?'<span class="sn-activity-status">'+esc(status)+'</span>':'')+'</span><span class="sn-card-title">'+esc(title)+'</span><span class="sn-card-desc">'+esc(desc)+'</span><span class="sn-card-cta">'+esc(cta)+snAccountIcon("arrow")+'</span></button>';
+ const shortcut=(icon,title,panel)=>'<button type="button" class="sn-quick-link" data-sn-activity="nav:'+panel+'">'+snAccountIcon(icon)+'<span>'+esc(title)+'</span>'+snAccountIcon("arrow")+'</button>';
+ const group=(title,desc,content)=>'<section class="sn-activity-section"><div class="sn-section-head"><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p></div><div class="sn-activity-grid">'+content+'</div></section>';
+ const activeLabel=l("Activé","Enabled","Activado"),approvalLabel=l("Sur validation","Approval required","Con validación");
+ const rentCard=card("boat",l("Louer un bateau","Rent a boat","Alquilar un barco"),l("Trouvez le bateau idéal pour votre prochaine sortie en mer.","Find the ideal boat for your next trip.","Encuentra el barco ideal para tu próxima salida."),"rent",l("Rechercher un bateau","Find a boat","Buscar un barco"),"","sn-card-book");
+ const serviceCard=card("tools",l("Réserver une prestation","Book a service","Reservar un servicio"),l("Skipper, nettoyage, entretien ou assistance à quai.","Skippers, cleaning, maintenance or dockside help.","Patrón, limpieza, mantenimiento o ayuda en puerto."),"service",l("Trouver un professionnel","Find a professional","Buscar un profesional"),"","sn-card-book");
+ const fleetCard=card("anchor",l("Mettre mes bateaux en location","List my boats for rent","Ofrecer mis barcos en alquiler"),l("Pour propriétaires et agences. Gérez votre flotte, vos annonces et vos tarifs.","For owners and agencies. Manage your fleet, listings and rates.","Para propietarios y agencias. Gestiona tu flota, anuncios y tarifas."),"fleet",state.rental?l("Gérer ma flotte","Manage my fleet","Gestionar mi flota"):l("Ajouter mes bateaux","List my boats","Añadir mis barcos"),state.rental?activeLabel:"","sn-card-fleet");
+ const skipperCard=card("compass",l("Exercer comme skipper","Work as a skipper","Trabajar como patrón"),proActive?l("Retrouvez vos demandes et gérez vos missions de navigation.","Manage your requests and navigation jobs.","Gestiona tus solicitudes y servicios de navegación."):l("Proposez vos compétences après vérification de vos qualifications.","Offer your skills after your qualifications are verified.","Ofrece tus servicios tras verificar tus cualificaciones."),proActive?"pro":"skipper",proActive?l("Gérer mon activité","Manage my activity","Gestionar mi actividad"):l("Demander l’activation","Request activation","Solicitar activación"),proActive&&p.verified?activeLabel:approvalLabel);
+ const providerCard=card("briefcase",l("Proposer mes services nautiques","Offer marine services","Ofrecer servicios náuticos"),servicesActive?l("Retrouvez vos demandes, missions et paiements.","Access your requests, jobs and payments.","Accede a tus solicitudes, servicios y pagos."):l("Nettoyage, entretien, préparation et autres services professionnels.","Cleaning, maintenance, preparation and other professional services.","Limpieza, mantenimiento, preparación y otros servicios profesionales."),servicesActive?"pro":"provider",servicesActive?l("Gérer mon activité","Manage my activity","Gestionar mi actividad"):l("Demander l’activation","Request activation","Solicitar activación"),servicesActive&&p.verified?activeLabel:approvalLabel);
+ const professionalGroup=group(l("Développer mon activité","Grow my business","Desarrollar mi actividad"),l("Proposez vos bateaux ou vos services avec votre compte actuel.","Offer boats or services with your existing account.","Ofrece barcos o servicios con tu cuenta actual."),fleetCard+skipperCard+providerCard);
+ const bookGroup=group(l("Réserver un bateau ou un service","Book a boat or service","Reservar un barco o servicio"),l("Réservez librement, même avec un compte professionnel.","Book freely, even with a professional account.","Reserva libremente, incluso con una cuenta profesional."),rentCard+serviceCard);
+ main.innerHTML='<div class="sn-account-home"><section class="sn-welcome"><div class="sn-welcome-copy"><span class="sn-welcome-eyebrow">SKIPPERNOW</span><h2>'+esc(greeting)+'</h2><p>'+esc(l("La mer commence ici. Un seul compte pour toutes vos activités.","Your journey starts here. One account for all your activities.","El mar empieza aquí. Una cuenta para todas tus actividades."))+'</p></div><div class="sn-welcome-mark" aria-hidden="true">'+snAccountIcon("compass")+'</div></section>'+
+ '<section class="sn-quick-section"><h3>'+esc(l("Accès rapides","Quick access","Accesos rápidos"))+'</h3><div class="sn-quick-grid">'+
+ shortcut("calendar",l("Mes réservations","My bookings","Mis reservas"),"requests")+
+ shortcut("file",l("Mes devis","My quotes","Mis presupuestos"),"quotes")+
+ (state.rental?shortcut("boat",l("Mes bateaux","My boats","Mis barcos"),"boats"):"")+
+ (state.professional?shortcut("briefcase",l("Mes missions","My jobs","Mis servicios"),"pro-requests"):"")+
+ shortcut("message",l("Messages","Messages","Mensajes"),"messages")+
+ shortcut("user",l("Mon profil","My profile","Mi perfil"),"profile")+
+ '</div></section>'+
+ (state.rental||state.professional?professionalGroup+bookGroup:bookGroup+professionalGroup)+
+ '<div class="sn-help-line"><span>'+esc(l("Besoin d’aide pour configurer votre compte ?","Need help setting up your account?","¿Necesitas ayuda para configurar tu cuenta?"))+'</span><button type="button" class="sn-text-button" data-sn-activity="nav:support">'+esc(l("Nous contacter","Contact us","Contáctanos"))+' '+snAccountIcon("arrow")+'</button></div>'+
+ (state.rental&&!state.forced&&!state.loadError?'<p class="sn-secondary-setting"><button type="button" class="sn-text-button" data-sn-activity="hide-fleet">'+esc(l("Masquer la gestion de flotte","Hide fleet management","Ocultar gestión de flota"))+'</button></p>':'')+
+ (state.loadError?'<p class="muted">'+esc(l("Certaines informations de flotte n’ont pas pu être chargées. Actualisez la page.","Some fleet information could not be loaded. Refresh the page.","No se pudo cargar parte de la información de la flota. Actualiza la página."))+'</p>':'')+'</div>';
   main.querySelectorAll("[data-sn-activity]").forEach(btn=>btn.addEventListener("click",async()=>{
     const a=btn.dataset.snActivity;
+    if(a.startsWith("nav:")){const panel=a.slice(4);if(snUnifiedNav(state).some(n=>n.id===panel))document.querySelector(`.dash-side [data-panel="${panel}"]`)?.click();return;}
     if(a==="rent"){closeModal("dashboardModal");await openBoatFinder();return;}
     if(a==="service"){closeModal("dashboardModal");showProviderCategories();openModal("providerModal");return;}
     if(a==="fleet"){if(state.rental){document.querySelector('.dash-side [data-panel="boats"]')?.click();}else await snSetRentalWorkspace(true,btn);return;}
