@@ -6,25 +6,7 @@ async function ownerDashboardData(){
   ]);
   return {boats:boats||[],missions:missions||[],boatError,missionError};
 }
-async function renderOwnerDashboard(){
-  const nav=[
-    {id:"owner-overview",label:ownerLabel("Vue d’ensemble","Overview","Resumen"),group:ownerLabel("GESTION LOCATIONS","RENTAL MANAGEMENT","GESTIÓN DE ALQUILERES")},
-    {id:"boats",label:ownerLabel("Mes bateaux","My boats","Mis barcos")},
-    {id:"owner-bookings",label:ownerLabel("Réservations reçues","Received bookings","Reservas recibidas")},
-    {id:"quotes",label:ownerLabel("Mes devis","My quotes","Mis presupuestos")},
-    {id:"owner-calendar",label:ownerLabel("Planning","Calendar","Calendario")},
-    {id:"owner-availability",label:ownerLabel("Calendrier & tarifs","Availability & rates","Calendario y tarifas")},
-    {id:"owner-revenue",label:ownerLabel("Revenus","Revenue","Ingresos"),group:ownerLabel("FINANCES","FINANCE","FINANZAS")},
-    {id:"messages",label:t("dash.navMessages"),group:ownerLabel("MON COMPTE","ACCOUNT","MI CUENTA")},
-    {id:"profile",label:t("dash.navProfile")},
-    {id:"support",label:t("dash.navSupport")}
-  ];
-  document.querySelector("#dashRole").textContent=ownerLabel("ESPACE LOUEUR","BOAT OWNER","ESPACIO PROPIETARIO");
-  document.querySelector("#dashTitle").textContent=ownerLabel("Tableau de bord loueur","Owner dashboard","Panel del propietario");
-  document.querySelector("#dashboardBody").innerHTML=dashShell(nav,"owner-overview");
-  bindDashNav(renderOwnerPanel);
-  await renderOwnerPanel("owner-overview");
-}
+async function renderOwnerDashboard(){return renderUnifiedDashboard("boats");}
 async function renderOwnerPanel(panel){
   refreshDashboardIdentity(panel);
   if(panel==="quotes"){await renderClientPanel("quotes");return;}
@@ -95,7 +77,7 @@ function clientProfileCompletionNotice(){
   const c = copy || {title:"Complétez votre profil",text:"Ajoutez vos coordonnées pour faciliter le suivi de vos réservations.",cta:"Compléter mon profil"};
   return `<div class="note-box" data-client-profile-reminder style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px"><div><strong>${esc(c.title)}</strong><div class="muted" style="margin-top:4px">${esc(c.text)}</div></div><button type="button" class="small-btn fill" data-open-client-profile>${esc(c.cta)} →</button></div>`;
 }
-async function renderClientPanel(panel){
+async function renderClientPanel(panel,sentOnly=false){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
   if(panel === "quotes"){
@@ -115,12 +97,14 @@ async function renderClientPanel(panel){
     // donc voir à la fois les demandes qu'il a envoyées (client_id) ET les
     // demandes de location reçues pour son/ses bateau(x) (skipper_id), sinon
     // ces dernières restent invisibles pour lui.
-    const {data} = await db.from("missions").select("*").or(`client_id.eq.${currentUser.id},skipper_id.eq.${currentUser.id}`).order("created_at",{ascending:false});
+    const query=db.from("missions").select("*");
+    const {data,error}=await (sentOnly?query.eq("client_id",currentUser.id):query.or(`client_id.eq.${currentUser.id},skipper_id.eq.${currentUser.id}`)).order("created_at",{ascending:false});
+    if(error){main.innerHTML=`<div class="empty-note">${esc(friendlyError(error))}</div>`;return;}
     let rows = data || [];
     const pendingChecks=rows.filter(m=>m.client_id===currentUser.id && m.status==='accepted' && m.stripe_payment_intent_id && ['unpaid','failed',null].includes(m.payment_status));
     let reconciled=false;
     for(const m of pendingChecks){try{const result=await paymentCall('clever-processor',{missionId:m.id});if(result.ok) reconciled=true;}catch(_error){/* Keep the request visible so the client can retry. */}}
-    if(reconciled){const refreshed=await db.from('missions').select('*').or(`client_id.eq.${currentUser.id},skipper_id.eq.${currentUser.id}`).order('created_at',{ascending:false});if(!refreshed.error) rows=refreshed.data||rows;}
+    if(reconciled){const refreshedQuery=db.from('missions').select('*');const refreshed=await (sentOnly?refreshedQuery.eq('client_id',currentUser.id):refreshedQuery.or(`client_id.eq.${currentUser.id},skipper_id.eq.${currentUser.id}`)).order('created_at',{ascending:false});if(!refreshed.error) rows=refreshed.data||rows;}
     const {data: reviewedRows} = await db.from("reviews").select("mission_id").eq("client_id", currentUser.id);
     const reviewedMissionIds = new Set((reviewedRows||[]).map(r=>String(r.mission_id)));
     const requestRows = rows.length ? rows.map(m=>{
@@ -419,24 +403,7 @@ async function renderProPayments(main){
   await mountConnectSetup(main);
   await mountServiceSummaries(main, rows);
 }
-async function renderProDashboard(){
-  const body = document.querySelector("#dashboardBody");
-  const isBoatRentalPro = currentProfile?.provider_activity === "boat_rental_pro";
-  const isProvider = currentProfile?.role === "provider";
-  const navItems = [
-    {id:"requests", label:t("dash.navRequests")},
-    {id:"payments", label:proPaymentText("Paiements", "Payments", "Pagos")},
-    {id:"messages", label:t("dash.navMessages")},
-    {id:"support", label:t("dash.navSupport")}
-  ];
-  if(isBoatRentalPro) navItems.push({id:"boats", label:saleText("Mes annonces","My listings","Mis anuncios")});
-  if(isProvider) navItems.push({id:"excursions", label:t("dash.navExcursions")}, {id:"nucDocs",label:"⚓ Documents NUC"});
-  navItems.push({id:"myLink", label:t("dash.navMyLink")});
-  navItems.push({id:"profile", label:t("dash.navProfile")}, {id:"availability", label:t("dash.navAvailability")});
-  body.innerHTML = dashShell(navItems, "requests");
-  bindDashNav(renderProPanel);
-  await renderProPanel("requests");
-}
+async function renderProDashboard(){return renderUnifiedDashboard("pro-requests");}
 function profileNeedsDiploma(profile){
   return profile?.role === "skipper" ||
     (profile?.role === "provider" && ["skipper", "day_sailor"].includes(profile.provider_activity));
@@ -467,7 +434,7 @@ async function renderProPanel(panel){
     await renderProPayments(main);
   }else if(panel === "requests"){
     const {data} = await db.from("missions").select("*").order("created_at",{ascending:false});
-    const rows = (data||[]).filter(m => String(m.skipper_id||"") === String(currentUser.id) || String(m.provider_id||"") === String(currentUser.id) || (!m.skipper_id && !m.provider_id && m.status === "pending"));
+    const rows = (data||[]).filter(m => String(m.client_id)!==String(currentUser.id) && (String(m.skipper_id||"") === String(currentUser.id) || String(m.provider_id||"") === String(currentUser.id) || (!m.skipper_id && !m.provider_id && m.status === "pending")));
     main.innerHTML = profileReminder + (rows.length ? rows.map(m=>requestCard(m,"pro")).join("") : `<div class="empty-note">${esc(t("dash.noMissions"))}</div>`);
     bindRequestActions();
     bindProfileReminderLink();
