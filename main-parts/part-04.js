@@ -170,7 +170,7 @@ async function openDirectRequest(proId){
       .order("created_at", {ascending:false}).limit(1).maybeSingle();
     if(existing){
       closeModal("directRequestModal");
-      await openDashboard();
+      await openDashboard("requests");
       return;
     }
   }
@@ -213,7 +213,7 @@ document.querySelector("#directReqForm")?.addEventListener("submit", async e=>{
   if(error){ msg.style.color = "#b42318"; msg.textContent = friendlyError(error); return; }
   msg.style.color = "";
   msg.textContent = t("directReq.sent");
-  setTimeout(async ()=>{ closeModal("directRequestModal"); await openDashboard(); }, 900);
+  setTimeout(async ()=>{ closeModal("directRequestModal"); await openDashboard("requests"); }, 900);
 });
 function boatTypeLabel(type){
   const key = type === "motorboat" ? "boatDetail.typeMotorboat" : type === "rib" ? "boatDetail.typeRib" : type === "catamaran" ? "boatDetail.typeCatamaran" : "boatDetail.typeSailboat";
@@ -656,6 +656,13 @@ function setRole(role){
   refreshRoleFields();
 }
 function refreshRoleFields(){
+  const titles={
+    client:saleText("Réserver","Book","Reservar"),
+    skipper:saleText("Exercer comme skipper","Work as a skipper","Trabajar como patrón"),
+    provider:saleText("Proposer mes services","Offer my services","Ofrecer mis servicios"),
+    owner:saleText("Louer mes bateaux","List my boats","Alquilar mis barcos")
+  };
+  document.querySelectorAll("#roleChoice [data-role]").forEach(card=>{const title=card.querySelector("b");if(title&&titles[card.dataset.role])title.textContent=titles[card.dataset.role];});
   const needsPort = authMode==="create" && ["skipper","provider","owner"].includes(selectedRole);
   document.querySelector("#portField").style.display = needsPort ? "block" : "none";
   document.querySelector("#activityField").style.display = (authMode==="create" && selectedRole==="provider") ? "block" : "none";
