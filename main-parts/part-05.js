@@ -559,7 +559,7 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
     submitBtn.disabled = false;
   }
 });
-document.querySelector("#bookingSuccessDone").addEventListener("click", ()=>{ closeModal("bookingModal"); openDashboard(); });
+document.querySelector("#bookingSuccessDone").addEventListener("click", ()=>{ closeModal("bookingModal"); openDashboard("requests"); });
 
 let paymentOpenVersion=0;
 let paymentConfirmedIntent=null;
@@ -585,7 +585,7 @@ window.openPaymentFor = async function(missionId, amountCents){
     await loadStripeClient();
     const json=await paymentCall("smooth-function",{missionId});
     if(version!==paymentOpenVersion) return;
-    if(json.paid){closeModal("paymentModal");await openDashboard();return;}
+    if(json.paid){closeModal("paymentModal");await openDashboard("requests");return;}
     if(json.processing){document.querySelector("#paymentElementWrap").textContent=t("payment.processing");return;}
     document.querySelector("#paymentAmount").textContent=moneyC(json.amount,json.currency);
     document.querySelector("#paymentElementWrap").innerHTML="";
@@ -609,7 +609,7 @@ document.querySelector("#paymentSubmit").addEventListener("click",async ()=>{
     btn.textContent=t("payment.check");
     const result=await paymentCall("clever-processor",{missionId:currentPaymentMissionId,paymentIntentId:paymentConfirmedIntent});
     if(!result.ok){msg.textContent=t("payment.processing");return;}
-    closeModal("paymentModal");await openDashboard();
+    closeModal("paymentModal");await openDashboard("requests");
   }catch(err){msg.textContent=friendlyError(err);}
   finally{btn.disabled=false;}
 });
@@ -683,7 +683,7 @@ function dashboardAccountHtml(p){
   return `<section class="dash-account" aria-label="${esc(c.current)}">
     <div class="dash-identity">${photo ? `<img class="dash-avatar" src="${esc(photo)}" alt="">` : `<div class="dash-avatar" aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</div>`}
       <div class="dash-identity-text"><small>${esc(c.current)}</small><h3>${esc(name)}</h3><div class="dash-account-email">${esc(currentUser?.email || p.contact_email || "")}</div>
-        <div class="dash-account-tags"><span>${esc(role)}</span>${activity ? `<span>${esc(activity)}</span>` : ""}${professional ? `<span class="${p.suspended ? "is-suspended" : p.verified ? "is-ok" : "is-pending"}">${esc(status)}</span>${!p.suspended && p.verified ? `<span>${esc(p.available ? c.available : c.unavailable)}</span>` : ""}` : ""}</div>
+        <div class="dash-account-tags"><span>${esc(p.role==="admin"?role:saleText("Compte SkipperNow","SkipperNow account","Cuenta SkipperNow"))}</span>${p.role!=="admin"&&snUnifiedState?.id===currentUser?.id&&snUnifiedState.rental?`<span>${esc(saleText("Gestion de flotte","Fleet management","Gestión de flota"))}</span>`:""}${professional?`<span>${esc(role)}</span>`:""}${activity ? `<span>${esc(activity)}</span>` : ""}${professional ? `<span class="${p.suspended ? "is-suspended" : p.verified ? "is-ok" : "is-pending"}">${esc(status)}</span>${!p.suspended && p.verified ? `<span>${esc(p.available ? c.available : c.unavailable)}</span>` : ""}` : ""}</div>
         ${p.home_port ? `<div class="dash-account-email" style="margin-top:8px">${esc(p.home_port)}</div>` : ""}
       </div></div>
     ${completion !== null ? `<div class="dash-account-progress"><strong>${esc(c.progress)} · ${completion}%</strong><progress max="100" value="${completion}" aria-label="${esc(c.progress)}"></progress><p>${esc(c.hint)}</p></div>` : ""}
@@ -801,7 +801,7 @@ async function renderUnifiedPanel(panel){
   if(panel==="quotes"||panel==="messages"||panel==="support")return renderClientPanel(panel);
   if(panel==="profile")return snUnifiedState.professional?renderProPanel(panel):renderClientPanel(panel);
   if(panel==="boats"||panel.startsWith("owner-"))return renderOwnerPanel(panel);
-  if(snUnifiedState.professional)return renderProPanel(panel==="pro-requests"?"requests":panel);
+  if(snUnifiedState.professional){await renderProPanel(panel==="pro-requests"?"requests":panel);refreshDashboardIdentity(panel);}
 }
 async function snSetRentalWorkspace(enabled,button){
   if(!currentUser||snUnifiedState?.id!==currentUser.id)return;
