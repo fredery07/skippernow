@@ -216,6 +216,15 @@ let heroCarouselTimer = null;
 function startHeroCarousel(){
   if(heroCarouselTimer) clearInterval(heroCarouselTimer);
   const slides = [...document.querySelectorAll(".hero-bg")];
+  if(document.body.id==="sn-premium"){
+    let index=Math.max(0,slides.findIndex(s=>s.classList.contains("active")));
+    const next=document.querySelector("#snHeroNext");
+    if(next){
+      next.hidden=slides.length<2;
+      next.onclick=()=>{if(slides.length<2)return;slides[index].classList.remove("active");index=(index+1)%slides.length;loadDeferredBackground(slides[index]);slides[index].classList.add("active");};
+    }
+    return;
+  }
   if(slides.length < 2) return;
   let index = slides.findIndex(s=>s.classList.contains("active"));
   if(index < 0) index = 0;
@@ -231,6 +240,15 @@ async function loadHeroSlides(){
   if(!container) return;
   const {data, error} = await db.from("hero_slides").select("*").eq("active", true).order("order_index",{ascending:true});
   if(error || !data || !data.length) return;
+  if(document.body.id==="sn-premium"){
+    const primary=container.querySelector("[data-sn-hero-primary]");
+    const first=primary?.outerHTML||"";
+    if(primary){
+      container.innerHTML=first+data.map(s=>`<div class="hero-bg" data-bg="${esc(s.image_url)}" ${s.alt_text?`role="img" aria-label="${esc(s.alt_text)}"`:""}></div>`).join("");
+      container.querySelectorAll(".hero-bg").forEach((el,i)=>el.classList.toggle("active",i===0));
+      startHeroCarousel();return;
+    }
+  }
   container.innerHTML = data.map((s,i)=>`<div class="hero-bg${i===0?" active":""}" ${i===0?`style="background-image:url('${esc(s.image_url)}')"`:`data-bg="${esc(s.image_url)}"`} ${s.alt_text?`role="img" aria-label="${esc(s.alt_text)}"`:""}></div>`).join("");
   startHeroCarousel();
 }
@@ -244,7 +262,7 @@ async function loadDestinationTiles(){
   row.querySelectorAll(".tile-scroll-card").forEach(tile=>{
     tile.addEventListener("click", ()=>{ openBoatFinder(tile.dataset.port); highlightPortActivities(tile.dataset.port); });
   });
-  autoScrollTileRow("portTileRow");
+  if(document.body.id!=="sn-premium")autoScrollTileRow("portTileRow");
 }
 const activityPhotoCredits = {
   "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Mediterranean_coast_-_Eze%2C_France_-_panoramio.jpg/960px-Mediterranean_coast_-_Eze%2C_France_-_panoramio.jpg": {
