@@ -128,6 +128,79 @@ async function renderClientPanel(panel,sentOnly=false){
     bindProfileForm();
   }
 }
+function snFleetParse(text){
+  text=String(text||"").replace(/^\uFEFF/,"").trim();
+  const header=text.split(/\r?\n/,1)[0]||"";
+  function count(d){let n=0,q=false;for(let i=0;i<header.length;i++){if(header[i]==='"'){if(q&&header[i+1]==='"')i++;else q=!q;}else if(!q&&header[i]===d)n++;}return n;}
+  const d=["\t",";",","].sort((a,b)=>count(b)-count(a))[0];
+  const rows=[];let row=[],v="",q=false,closed=false;
+  function field(){row.push(v);v="";closed=false;}
+  function line(){field();if(row.some(s=>s.trim()))rows.push(row);row=[];}
+  for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){v+='"';i++;}else{q=false;closed=true;}}else v+=c;continue;}
+    if(c===d){field();continue;}if(c==="\r"||c==="\n"){if(c==="\r"&&text[i+1]==="\n")i++;line();continue;}
+    if(c==='"'&&!v&&!closed){q=true;continue;}if(closed){if(c===" ")continue;throw Error("CSV invalide / Invalid CSV / CSV no válido");}v+=c;
+  }
+  if(q)throw Error("Guillemets non fermés / Unclosed quotes / Comillas sin cerrar");line();return rows;
+}
+
+function snFleetKey(v){return String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");}
+
+function snFleetIdentity(b){return [b.name,b.home_port].map(snFleetKey).join("|");}
+
+function snFleetPrepare(source,existing){
+  const matrix=snFleetParse(source);
+  if(matrix.length<2||matrix.length>201)throw Error("1–200 bateaux / boats / barcos");
+  const aliases={name:"name nom nom_du_bateau boat_name nombre barco nombre_del_barco",home_port:"home_port port puerto puerto_base port_d_attache",brand:"brand marque marca",model:"model modele modelo",boat_type:"boat_type type tipo type_de_bateau",capacity:"capacity capacite capacidad passagers pasajeros",length_m:"length_m longueur longueur_m eslora eslora_m",year_built:"year_built annee year ano",cabins:"cabins cabines cabinas",price_per_day:"price_per_day prix_jour prix_par_jour tarif_jour daily_price precio_dia",price_half_day:"price_half_day prix_demi_journee precio_media_jornada",description:"description descripcion",equipment:"equipment equipement equipements equipamiento",photo_urls:"photo_urls photo_url photos photo fotos images",skipper_included:"skipper_included skipper_inclus skipper_incluido"};
+  const map=new Map(Object.entries(aliases).flatMap(([k,a])=>a.split(" ").map(s=>[s,k])));
+  const cols=matrix[0].map(v=>map.get(snFleetKey(v))||"");
+  if(!cols.includes("name")||!cols.includes("home_port"))throw Error("Colonnes obligatoires / Required columns / Columnas obligatorias: name, home_port");
+  if(cols.filter(Boolean).length!==new Set(cols.filter(Boolean)).size)throw Error("Colonnes en double / Duplicate columns / Columnas duplicadas");
+  const types={sailboat:"sailboat",voilier:"sailboat",velero:"sailboat",motorboat:"motorboat",moteur:"motorboat",bateau_a_moteur:"motorboat",lancha:"motorboat",rib:"rib",semi_rigide:"rib",semirrigida:"rib",catamaran:"catamaran"};
+  const known=new Set(existing.map(snFleetIdentity));
+  return matrix.slice(1).map((cells,i)=>{
+    const raw={},issues=[],p={listing_type:"rental",verified:false,rental_available:true};
+    if(cells.length!==cols.length)issues.push("Colonnes / Columns / Columnas");
+    cols.forEach((k,j)=>{if(k)raw[k]=String(cells[j]??"").trim();});
+    for(const k of ["name","home_port","brand","model","description","equipment"]){if(raw[k]){if(raw[k].length>(k==="description"?12000:2000))issues.push(k+" too long");else p[k]=raw[k];}}
+    if(!p.name)issues.push("Nom / Name / Nombre");if(!p.home_port)issues.push("Port / Puerto");
+    if(raw.boat_type){p.boat_type=types[snFleetKey(raw.boat_type)];if(!p.boat_type)issues.push("Type / Tipo");}
+    for(const k of ["capacity","length_m","year_built","cabins","price_per_day","price_half_day"]){if(!raw[k])continue;const s=raw[k].replace(/\s/g,"").replace(",",".");const n=Number(s);
+      if(!/^\d+(?:\.\d+)?$/.test(s)||!Number.isFinite(n)||n<0||n>1e8||(["capacity","year_built","cabins"].includes(k)&&!Number.isSafeInteger(n))||(k==="capacity"&&n<1)||(k==="length_m"&&n<=0)||(k==="year_built"&&(n<1900||n>new Date().getFullYear())))issues.push(k);else p[k]=n;}
+    if(raw.skipper_included){const a=snFleetKey(raw.skipper_included);if(["true","1","oui","yes","si"].includes(a))p.skipper_included=true;else if(["false","0","non","no"].includes(a))p.skipper_included=false;else issues.push("Skipper: oui/non");}
+    if(raw.photo_urls){const urls=raw.photo_urls.split(/\s*\|\s*|\r?\n/).filter(Boolean);if(urls.length>6||urls.some(s=>{try{const u=new URL(s);return u.protocol!=="https:"||!!u.username||!!u.password||s.length>2048;}catch{return true;}}))issues.push("Photos: HTTPS, max 6");else{p.photo_url=urls[0];p.photo_urls=urls;}}
+    const key=snFleetIdentity(p);if(p.name&&p.home_port&&known.has(key))issues.push("Doublon / Duplicate / Duplicado");if(!issues.length)known.add(key);return {p,issues,line:i+2};
+  });
+}
+
+function snFleetImportHtml(){
+  const L=saleText,E=esc;
+  return `<details id="snFleetImport" class="request-card" style="margin:0 0 16px"><summary style="cursor:pointer;font-weight:800;color:#0b686d;font-size:16px">⤓ ${E(L("Importer ma flotte","Import my fleet","Importar mi flota"))}</summary>
+  <p class="muted">${E(L("Importez jusqu’à 200 bateaux en une fois. Déposez un CSV exporté depuis Excel ou copiez-collez votre tableau.","Import up to 200 boats at once. Upload a CSV exported from Excel or paste your spreadsheet.","Importa hasta 200 barcos a la vez. Sube un CSV exportado desde Excel o pega tu tabla."))}</p>
+  <button type="button" class="small-btn" data-fleet-template>${E(L("Télécharger le modèle CSV","Download CSV template","Descargar plantilla CSV"))}</button>
+  <div class="field" style="margin-top:12px"><label>${E(L("Choisir un fichier CSV","Choose a CSV file","Elegir un archivo CSV"))}</label><input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></div>
+  <div class="field"><label>${E(L("Ou coller le tableau ici","Or paste your spreadsheet here","O pega tu tabla aquí"))}</label><textarea rows="4" placeholder="name;home_port;boat_type;price_per_day"></textarea></div>
+  <button type="button" class="small-btn fill" data-fleet-analyze>${E(L("Vérifier mes annonces","Review my listings","Revisar mis anuncios"))}</button>
+  <p role="status" data-fleet-message style="font-size:13px" aria-live="polite"></p><div data-fleet-preview></div>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin:14px 0;font-size:13px"><input type="checkbox" data-fleet-rights style="width:auto;margin-top:3px">${E(L("Je confirme l’exactitude des informations et mes droits sur les textes et photos.","I confirm the accuracy of the information and my rights to the text and photos.","Confirmo la exactitud de los datos y mis derechos sobre los textos y fotos."))}</label>
+  <button type="button" class="primary wide" data-fleet-submit disabled>${E(L("Importer","Import","Importar"))}</button>
+  <p class="muted" style="font-size:12px">${E(L("Les annonces restent en attente de validation SkipperNow avant affichage dans les résultats de location. Les photos par URL doivent être accessibles publiquement.","Listings await SkipperNow approval before appearing in rental results. Photo URLs must be publicly accessible.","Los anuncios esperan la validación de SkipperNow antes de aparecer en los resultados de alquiler. Las URL de fotos deben ser públicas."))}</p></details>`;
+}
+
+function snBindFleetImport(main,existing,refreshFn){
+  const area=main.querySelector("#snFleetImport");if(!area)return;
+  const L=saleText,E=esc,owner=currentUser.id,box=area.querySelector("textarea"),file=area.querySelector("input[type=file]"),out=area.querySelector("[data-fleet-preview]"),msg=area.querySelector("[data-fleet-message]"),submit=area.querySelector("[data-fleet-submit]"),rights=area.querySelector("[data-fleet-rights]"),analyze=area.querySelector("[data-fleet-analyze]");
+  let parsed=[],busy=false;
+  function selected(){return parsed.filter((r,i)=>!r.issues.length&&out.querySelector('[data-fleet-row="'+i+'"]')?.checked);}
+  function sync(){submit.disabled=busy||!rights.checked||!selected().length;submit.textContent=L("Importer","Import","Importar")+" ("+selected().length+")";}
+  function reset(){parsed=[];out.innerHTML="";rights.checked=false;msg.textContent="";sync();}
+  box.addEventListener("input",reset);
+  file.addEventListener("change",async()=>{reset();const f=file.files?.[0];if(!f)return;if(f.size>2097152){msg.textContent="2 MB max";file.value="";return;}try{box.value=await f.text();}catch{msg.textContent=L("Lecture impossible","Cannot read file","No se puede leer");}file.value="";});
+  area.querySelector("[data-fleet-template]").addEventListener("click",()=>{const csv="\uFEFFname;home_port;brand;model;boat_type;capacity;length_m;year_built;cabins;price_per_day;price_half_day;description;equipment;photo_urls;skipper_included\r\n";const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download="skippernow-fleet.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  analyze.addEventListener("click",()=>{reset();try{if(box.value.length>2097152)throw Error("2 MB max");parsed=snFleetPrepare(box.value,existing);msg.textContent=parsed.filter(r=>!r.issues.length).length+" / "+parsed.length+" "+L("prêts à importer","ready to import","listos para importar");out.innerHTML='<div style="max-height:400px;overflow:auto">'+parsed.map((r,i)=>'<div style="padding:10px 0;border-top:1px solid var(--line)"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" data-fleet-row="'+i+'" '+(r.issues.length?'disabled':'checked')+'><strong>'+E(r.p.name||("#"+r.line))+'</strong> · '+E(r.p.home_port||"—")+' · '+E(r.p.price_per_day==null?"—":r.p.price_per_day+" €")+'</label><small style="color:'+(r.issues.length?"#b42318":"#08794e")+'">'+E(r.issues.join(", ")||"OK")+'</small><details><summary>'+E(L("Détails","Details","Detalles"))+'</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px">'+E(Object.entries(r.p).filter(([k])=>!["listing_type","verified","rental_available"].includes(k)).map(([k,v])=>k+": "+(Array.isArray(v)?v.join(" | "):v)).join("\n"))+'</div></details></div>').join("")+'</div>';sync();}catch(e){msg.textContent=String(e.message||e);}});
+  out.addEventListener("change",sync);rights.addEventListener("change",sync);
+  submit.addEventListener("click",async()=>{if(busy||!rights.checked||currentUser?.id!==owner)return;const batch=selected();if(!batch.length)return;if(!confirm(L("Importer ces annonces pour validation ?","Import these listings for approval?","¿Importar estos anuncios para validación?")+" ("+batch.length+")"))return;busy=true;sync();[analyze,box,file,rights].forEach(el=>el.disabled=true);try{const {data:latest,error:readError}=await db.from("boats").select("name,home_port").eq("client_id",owner);if(readError)throw readError;const known=new Set((latest||[]).map(snFleetIdentity));if(batch.some(r=>known.has(snFleetIdentity(r.p))))throw Error(L("Doublon détecté. Actualisez votre flotte.","Duplicate detected. Refresh your fleet.","Duplicado detectado. Actualiza tu flota."));if(currentUser?.id!==owner)throw Error("Session expired");const {error}=await db.from("boats").insert(batch.map(r=>({...r.p,client_id:owner})));if(error)throw error;reset();alert(batch.length+" "+L("annonces importées pour validation.","listings imported for approval.","anuncios importados para validación."));await refreshFn();}catch(e){msg.textContent=friendlyError(e);}finally{busy=false;[analyze,box,file,rights].forEach(el=>el.disabled=false);sync();}});
+}
+
 async function renderBoatsManager(main, refreshFn){
     const {data} = await db.from("boats").select("*").eq("client_id", currentUser.id).in("listing_type",["rental","both"]).order("created_at",{ascending:false});
     const rows = data || [];
@@ -138,6 +211,7 @@ async function renderBoatsManager(main, refreshFn){
     const showForm = Boolean(editing) || rows.length===0;
     main.innerHTML = `
       <div class="note-box">${esc(saleText("Gérez ici tous vos bateaux proposés à la location.","Manage all your rental boat listings here.","Gestiona aquí todos tus barcos disponibles en alquiler."))}</div>
+      ${snFleetImportHtml()}
       <div class="kpi-grid rental-only-kpis" style="margin-bottom:16px">
         <button type="button" class="kpi rental-kpi-btn active" data-boat-list-filter="all" aria-pressed="true"><div class="kpi-top"><span>${esc(saleText("Total annonces","Total listings","Total anuncios"))}</span></div><strong>${rows.length}</strong></button>
         <button type="button" class="kpi rental-kpi-btn" data-boat-list-filter="rental" aria-pressed="false"><div class="kpi-top"><span>${esc(saleText("En location","For rent","En alquiler"))}</span></div><strong>${rentalCount}</strong></button>
@@ -188,6 +262,7 @@ async function renderBoatsManager(main, refreshFn){
         <button class="primary wide" type="submit">${editing ? esc(t("dash.saveSettings")) : esc(t("join.ownerCta"))}</button>
         ${editing ? `<button class="small-btn wide" type="button" id="cancelEditBoat" style="margin-top:8px">${esc(t("dash.cancel"))}</button>` : ""}
       </form></section>`;
+    snBindFleetImport(main,rows,refreshFn);
     bindMyBoatActions(refreshFn);
     document.querySelectorAll("[data-boat-list-filter]").forEach(btn=>btn.addEventListener("click", ()=>{
       const filter=btn.dataset.boatListFilter;
