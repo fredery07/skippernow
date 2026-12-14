@@ -51,6 +51,23 @@
 <link rel="preload" as="image" href="/hero-main.avif" type="image/avif" fetchpriority="high">
 <link rel="stylesheet" href="/skippernow-main.css?v=20261031-clean-hero-v2">
 <link rel="stylesheet" href="/skippernow-vibrant.css?v=20261213-account-design-v1">
+<style id="sn-admin-independent-scroll">
+/* Admin desktop: fixed header, independent navigation and content scrolling. */
+@media (min-width: 801px) and (min-height: 580px) {
+  #dashboardModal:has(.dash-shell:not(.sn-unified-shell)) .dialog.large {
+    display:flex; flex-direction:column; height:90vh; height:90dvh; max-height:calc(100dvh - 40px); overflow:hidden; box-sizing:border-box;
+  }
+  #dashboardModal:has(.dash-shell:not(.sn-unified-shell)) .dialog-top {flex:0 0 auto;}
+  #dashboardModal:has(.dash-shell:not(.sn-unified-shell)) #dashboardBody {display:flex; flex-direction:column; flex:1 1 0; min-height:0; min-width:0;}
+  #dashboardModal:has(.dash-shell:not(.sn-unified-shell)) #dashAccountIdentity {flex:0 0 auto;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) {flex:1 1 0; min-height:0; min-width:0; grid-template-columns:222px minmax(0,1fr); align-items:stretch;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-side {position:static; height:auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#86bfc4 #123a4b;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-main {min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#7c9da7 #edf4f6;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-side::-webkit-scrollbar, #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-main::-webkit-scrollbar {width:9px; height:9px;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-side::-webkit-scrollbar-thumb {background:#86bfc4;border-radius:8px;}
+  #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-main::-webkit-scrollbar-thumb {background:#7c9da7;border-radius:8px;}
+}
+</style>
 
 </head>
 <body>
