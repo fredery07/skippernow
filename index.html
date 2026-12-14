@@ -70,6 +70,8 @@
 </style>
 
 <style id="sn-fleet-promo-style">
+.sn-fleet-promo-actions{display:grid;gap:8px;flex:0 0 auto}.sn-fleet-promo-secondary{background:transparent;color:#fff;border:1px solid #ffffff80}.sn-fleet-promo-secondary:hover{background:#ffffff18}@media(max-width:700px){.sn-fleet-promo-actions{grid-column:1/-1;width:100%}}
+
 .sn-fleet-promo{display:flex;align-items:center;gap:18px;padding:22px 24px;margin:20px 0 24px;border-radius:20px;background:linear-gradient(112deg,#0b3046,#116775);color:#fff;box-shadow:0 10px 24px #0b30461c}
 .sn-fleet-promo-icon{width:52px;height:52px;flex:0 0 52px;border-radius:16px;background:#ffffff1a;display:grid;place-items:center;font-size:30px;color:#b5eee7}
 .sn-fleet-promo-copy{flex:1;min-width:0}
@@ -179,11 +181,13 @@
   <section class="sn-fleet-promo" aria-labelledby="snFleetPromoTitle">
     <div class="sn-fleet-promo-icon" aria-hidden="true">✦</div>
     <div class="sn-fleet-promo-copy">
-      <span class="sn-fleet-promo-label" data-fleet-fr="AGENCES &amp; LOUEURS PROFESSIONNELS" data-fleet-en="AGENCIES &amp; PROFESSIONAL RENTAL OPERATORS" data-fleet-es="AGENCIAS Y ALQUILADORES PROFESIONALES">AGENCES &amp; LOUEURS PROFESSIONNELS</span>
-      <h2 id="snFleetPromoTitle" data-fleet-fr="Votre flotte sur SkipperNow, sans tout recréer." data-fleet-en="Your fleet on SkipperNow, without starting over." data-fleet-es="Tu flota en SkipperNow, sin empezar de cero.">Votre flotte sur SkipperNow, sans tout recréer.</h2>
-      <p data-fleet-fr="Importez vos annonces avec l’IA depuis votre site internet, ou ajoutez jusqu’à 200 bateaux via Excel / CSV. Vérifiez vos fiches avant publication." data-fleet-en="Import listings from your website with AI, or add up to 200 boats via Excel / CSV. Review your listings before publication." data-fleet-es="Importa anuncios desde tu web con IA o añade hasta 200 barcos mediante Excel / CSV. Revisa las fichas antes de publicarlas.">Importez vos annonces avec l’IA depuis votre site internet, ou ajoutez jusqu’à 200 bateaux via Excel / CSV. Vérifiez vos fiches avant publication.</p>
+      <span class="sn-fleet-promo-label" data-fleet-fr="AGENCES &amp; PROFESSIONNELS DU NAUTISME" data-fleet-en="AGENCIES &amp; MARINE PROFESSIONALS" data-fleet-es="AGENCIAS Y PROFESIONALES NÁUTICOS">AGENCES &amp; LOUEURS PROFESSIONNELS</span>
+      <h2 id="snFleetPromoTitle" data-fleet-fr="Votre activité sur SkipperNow, sans tout recréer." data-fleet-en="Your business on SkipperNow, without starting over." data-fleet-es="Tu actividad en SkipperNow, sin empezar de cero.">Votre activité sur SkipperNow, sans tout recréer.</h2>
+      <p data-fleet-fr="Importez votre flotte ou préparez votre profil professionnel avec l’IA depuis votre site internet. Jusqu’à 200 bateaux via Excel / CSV." data-fleet-en="Import your fleet or draft your professional profile with AI from your website. Up to 200 boats via Excel / CSV." data-fleet-es="Importa tu flota o prepara tu perfil profesional con IA desde tu web. Hasta 200 barcos mediante Excel / CSV.">Importez votre flotte ou préparez votre profil professionnel avec l’IA depuis votre site internet. Jusqu’à 200 bateaux via Excel / CSV.</p>
     </div>
-    <button id="snFleetPromoBtn" type="button" class="sn-fleet-promo-cta" data-fleet-fr="Importer ma flotte" data-fleet-en="Import my fleet" data-fleet-es="Importar mi flota">Importer ma flotte</button>
+    <div class="sn-fleet-promo-actions"><button id="snFleetPromoBtn" type="button" class="sn-fleet-promo-cta" data-fleet-fr="Importer ma flotte" data-fleet-en="Import my fleet" data-fleet-es="Importar mi flota">Importer ma flotte</button>
+      <button id="snProviderPromoBtn" type="button" class="sn-fleet-promo-cta sn-fleet-promo-secondary" data-fleet-fr="Créer mon profil professionnel" data-fleet-en="Build my professional profile" data-fleet-es="Crear mi perfil profesional">Créer mon profil professionnel</button>
+    </div>
   </section>
 
   <section class="rental-hub" id="rentalHub">
@@ -809,6 +813,7 @@
         <option value="boat_rental_pro" data-i18n="activity.boatRentalPro">Loueur de bateaux</option>
         <option value="provisioning" data-i18n="activity.provisioning">Courses & avitaillement à bord</option>
       </select>
+      <p class="muted" style="font-size:12px;margin:9px 0 0" data-fleet-fr="Vous avez déjà un site internet ? Après la création de votre compte, l’IA pourra préremplir votre profil professionnel." data-fleet-en="Already have a website? After creating your account, AI can prefill your professional profile." data-fleet-es="¿Ya tienes una web? Después de crear tu cuenta, la IA puede completar tu perfil profesional.">Vous avez déjà un site internet ? Après la création de votre compte, l’IA pourra préremplir votre profil professionnel.</p>
     </div>
     <p class="error-text" id="authMessage"></p>
     <button class="primary wide" id="authSubmit" data-i18n="account.createSubmit">Créer mon compte</button>
@@ -955,8 +960,8 @@
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261030-repair-v1" defer></script>
-<script src="/main-parts/part-09.js?v=20261030-repair-v1" defer></script>
-<script src="/main-parts/part-10.js?v=20261030-repair-v1" defer></script>
+<script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
+<script src="/main-parts/part-10.js?v=20261214-provider-import-v1" defer></script>
 
 <script src="/home-choice-router.js?v=20261028-same-service-chooser-v2" defer></script>
 <script src="/owner-calendar.js?v=20261028-owner-calendar-v1" defer></script>
@@ -974,8 +979,14 @@
 document.addEventListener("DOMContentLoaded",()=>{
   const promo=document.querySelector(".sn-fleet-promo"),btn=document.querySelector("#snFleetPromoBtn"),select=document.querySelector("#languageSelect");
   if(!promo||!btn)return;
-  const translate=()=>{const lang=["fr","en","es"].includes(select?.value)?select.value:"fr";promo.querySelectorAll("[data-fleet-fr]").forEach(el=>{el.textContent=el.getAttribute("data-fleet-"+lang)||el.getAttribute("data-fleet-fr");});};
+  const translate=()=>{const lang=["fr","en","es"].includes(select?.value)?select.value:"fr";document.querySelectorAll("[data-fleet-fr]").forEach(el=>{el.textContent=el.getAttribute("data-fleet-"+lang)||el.getAttribute("data-fleet-fr");});};
   select?.addEventListener("change",translate);translate();
+  document.querySelector("#snProviderPromoBtn")?.addEventListener("click",async()=>{
+    if(typeof currentUser!=="undefined"&&currentUser){
+      if(currentProfile&&["provider","skipper"].includes(currentProfile.role)){await openDashboard("profile");}
+      else{await openDashboard("activities");}
+    }else if(typeof openAccountModal==="function"){openAccountModal("create","provider");}
+  });
   btn.addEventListener("click",async()=>{
     if(btn.disabled)return;
     btn.disabled=true;
