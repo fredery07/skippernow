@@ -386,6 +386,7 @@ async function preloadHomeProviders(){
     .select("id,full_name,role,provider_activity,home_port,profile_photo_url,rating,rating_count,featured,created_at")
     .eq("verified", true)
     .eq("available", true)
+    .eq("suspended", false)
     .in("role",["skipper","provider"])
     .order("featured",{ascending:false})
     .order("created_at",{ascending:false})
@@ -395,39 +396,20 @@ async function preloadHomeProviders(){
   renderHomeProvidersStrip();
 }
 function renderHomeProvidersStrip(){
-  const box = document.querySelector("#homeProvidersStrip");
-  if(!box) return;
+  const box=document.querySelector("#homeProvidersStrip");if(!box)return;
   if(!homeProvidersCache.length){
-    box.innerHTML = `<div class="home-empty-state"><span class="home-empty-state-icon" aria-hidden="true">⚓</span><span class="home-empty-state-copy"><strong>${esc(t("providersShowcase.empty"))}</strong><span>${esc(t("join.providerText"))}</span></span><button id="emptyJoinProviderBtn" type="button">${esc(t("join.providerCta"))}</button></div>`;
-    document.querySelector("#emptyJoinProviderBtn")?.addEventListener("click",()=>openAccountModal("create","provider"));
-    return;
+    box.innerHTML=`<div class="home-empty-state"><span class="home-empty-state-copy"><strong>${esc(t("providersShowcase.empty"))}</strong><span>${esc(t("join.providerText"))}</span></span><button id="emptyJoinProviderBtn" type="button">${esc(t("join.providerCta"))}</button></div>`;
+    document.querySelector("#emptyJoinProviderBtn")?.addEventListener("click",()=>openAccountModal("create","provider"));return;
   }
-  homeProvidersIndex = 0;
-  resultsCache = resultsCache.concat(homeProvidersCache);
-  box.innerHTML = `
-    <div class="provider-spotlight" id="providerSpotlightPhoto">
-      <span class="provider-spotlight-badge">✓ ${esc(t("card.verifiedBadge"))}</span>
-      <span class="provider-spotlight-rating" id="providerSpotlightRating"></span>
-    </div>
-    <div class="provider-spotlight-body">
-      <h4 id="providerSpotlightName"></h4>
-      <div class="muted" id="providerSpotlightMeta"></div>
-      <button class="small-btn fill" id="providerSpotlightCta" type="button" style="margin-top:10px">${esc(t("card.viewProfile"))}</button>
-    </div>
-    <div class="boat-card-dots" id="providerSpotlightDots" style="position:static;margin-top:10px;justify-content:flex-start"></div>`;
-  renderProviderSpotlight();
-  if(homeProvidersCache.length > 1 && !box.dataset.carouselRunning){
-    box.dataset.carouselRunning = "1";
-    setInterval(()=>{
-      const photo = document.querySelector("#providerSpotlightPhoto");
-      if(photo) photo.style.opacity = "0";
-      setTimeout(()=>{
-        homeProvidersIndex = (homeProvidersIndex + 1) % homeProvidersCache.length;
-        renderProviderSpotlight();
-        if(photo) photo.style.opacity = "1";
-      }, 250);
-    }, 3400);
-  }
+  resultsCache=resultsCache.concat(homeProvidersCache.filter(p=>!resultsCache.some(x=>x.id===p.id)));
+  box.innerHTML=`<div class="sn-pro-grid">${homeProvidersCache.slice(0,4).map(p=>{
+    const name=String(p.full_name||"—"),activity=activityLabel(p.provider_activity||"skipper"),initials=name.trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();
+    const rating=Number(p.rating_count)>0?profileRatingText(p):"";
+    let photo="";try{const u=new URL(p.profile_photo_url);if(u.protocol==="https:")photo=u.href;}catch{}
+    return `<article class="sn-pro-card"><div class="sn-pro-avatar"><span>${esc(initials)}</span>${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:""}</div><div class="sn-pro-info"><strong>${esc(name)}</strong><small>${esc(activity)}${p.home_port?" · "+esc(p.home_port):""}</small><span class="sn-pro-verification">✓ ${esc(t("card.verifiedBadge"))}${rating?" · "+esc(rating):""}</span><button type="button" class="sn-pro-view" data-sn-pro="${esc(p.id)}">${esc(t("card.viewProfile"))} →</button></div></article>`;
+  }).join("")}</div>`;
+  box.querySelectorAll("img").forEach(img=>img.addEventListener("error",()=>img.remove(),{once:true}));
+  box.querySelectorAll("[data-sn-pro]").forEach(btn=>btn.addEventListener("click",()=>openProfileDetail(btn.dataset.snPro)));
 }
 document.querySelector("#viewAllProvidersBtn")?.addEventListener("click",()=>{
   showProviderCategories();
