@@ -336,6 +336,10 @@ function mountHomepageConversionBoost(){
   const quickBtn=document.querySelector("#quickRequestBtn");
   if(!quick || !quickBtn || document.body.dataset.conversionBoost==="1") return;
   document.body.dataset.conversionBoost="1";
+  if(document.body.id==="sn-premium"){
+    quickBtn.addEventListener("click",()=>{try{if(typeof trackBookingEvent==="function") trackBookingEvent("conversion_cta_clicked",{source:"quick_bar"});}catch(_e){}});
+    return;
+  }
   const c=conversionCopy();
   const strong=quick.querySelector(".quick-request-copy strong");
   const sub=quick.querySelector(".quick-request-copy span");
