@@ -17,16 +17,34 @@ async function openBoatFinder(presetPort, presetType){
     document.querySelector("#boatFinderTypeInput").addEventListener("change", renderBoatResults);
     document.querySelector("#boatFinderCapacityInput").addEventListener("input", debounce(renderBoatResults, 350));
     document.querySelector("#boatFinderSkipperInput").addEventListener("change", renderBoatResults);
+    ["boatFinderBudget","boatFinderSort","boatFinderFavorites","boatFinderPeriod"].forEach(id=>document.getElementById(id)?.addEventListener("change",renderBoatResults));
+    document.getElementById("boatFinderReset")?.addEventListener("click",()=>{
+      ["boatFinderPortInput","boatFinderTypeInput","boatFinderCapacityInput","boatFinderSkipperInput","boatFinderBudget"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+      document.getElementById("boatFinderSort").value="recent";
+      document.getElementById("boatFinderFavorites").checked=false;
+      document.getElementById("boatFinderPeriod").value="day";
+      renderBoatResults();
+    });
   }
 }
+let snBoatSearchSequence=0;
 async function renderBoatResults(){
+  const sequence=++snBoatSearchSequence;
   const box = document.querySelector("#boatFinderResults");
   const portFilter = (document.querySelector("#boatFinderPortInput")?.value || "").trim().toLowerCase();
   const typeFilter = document.querySelector("#boatFinderTypeInput")?.value || "";
   const capacityFilter = Number(document.querySelector("#boatFinderCapacityInput")?.value) || 0;
   const skipperFilter = document.querySelector("#boatFinderSkipperInput")?.value || "";
   const byPort = await filterByPortNearby(boatCache, portFilter, b=>b.home_port, 25);
+  if(sequence!==snBoatSearchSequence)return;
+  const budget=Number(document.getElementById("boatFinderBudget")?.value)||0;
+  const period=document.getElementById("boatFinderPeriod")?.value||"day";
+  const sort=document.getElementById("boatFinderSort")?.value||"recent";
+  const favorites=document.getElementById("boatFinderFavorites")?.checked;
+  const rate=b=>Number(period==="half"?b.price_half_day:(b.price_per_day||b.daily_price||b.price||0))||0;
   const list = byPort.filter(b=>{
+    if(budget>0&&(!rate(b)||rate(b)>budget))return false;
+    if(favorites&&!isFavoriteBoat(b.id))return false;
     if(typeFilter === "yacht"){ if(!(b.boat_type === "yacht" || (b.boat_type === "motorboat" && Number(b.length_m || 0) >= 15))) return false; }
     else if(typeFilter && b.boat_type !== typeFilter) return false;
     if(capacityFilter && Number(b.capacity||0) < capacityFilter) return false;
@@ -34,6 +52,10 @@ async function renderBoatResults(){
     if(skipperFilter === "without" && b.skipper_included) return false;
     return true;
   });
+  if(sort==="price_asc"||sort==="price_desc")list.sort((a,b)=>{const x=rate(a),y=rate(b);if(!x||!y)return x? -1:y?1:0;return sort==="price_asc"?x-y:y-x;});
+  else if(sort==="capacity")list.sort((a,b)=>Number(b.capacity||0)-Number(a.capacity||0));
+  const count=document.getElementById("boatFinderCount");
+  if(count)count.textContent=list.length+" "+saleText(list.length===1?"bateau":"bateaux",list.length===1?"boat":"boats",list.length===1?"barco":"barcos");
   box.innerHTML = list.length ? list.map(b=>boatListCardHtml(b,"rental")).join("") : `<div class="empty-note">${esc(t("boatFinder.empty"))}</div>`;
   startBoatCardCarousels();
 }
@@ -245,8 +267,8 @@ window.toggleBoatFavorite = function(id, ev){
   const key = String(id);
   favs = favs.includes(key) ? favs.filter(x=>x!==key) : [...favs, key];
   localStorage.setItem("skippernow-boat-favorites", JSON.stringify(favs));
-  const btn = document.querySelector(`[data-favorite-btn="${key}"]`);
-  if(btn) btn.textContent = favs.includes(key) ? "♥" : "♡";
+  document.querySelectorAll("[data-favorite-btn]").forEach(btn=>{if(btn.dataset.favoriteBtn===key){btn.textContent=favs.includes(key)?"♥":"♡";btn.setAttribute("aria-pressed",String(favs.includes(key)));}});
+  if(document.getElementById("boatFinderFavorites")?.checked)renderBoatResults();
 };
 function normalizeBoatTitle(b){
   const composed = [b.brand, b.model].filter(Boolean).join(" ").trim();
