@@ -6,7 +6,7 @@ async function openBoatFinder(presetPort, presetType){
   const finderPort = document.querySelector("#boatFinderPortInput");
   if(presetPort) finderPort.value = presetPort;
   else if(portInput.value.trim()) finderPort.value = portInput.value.trim();
-  if(presetType) document.querySelector("#boatFinderTypeInput").value = presetType;
+  document.querySelector("#boatFinderTypeInput").value = presetType || "";
   const {data, error} = await db.from("boats").select("*").in("listing_type",["rental","both"]).eq("rental_available",true).eq("verified",true).order("created_at",{ascending:false});
   if(error){ box.innerHTML = `<div class="empty-note">${esc(friendlyError(error))}</div>`; return; }
   boatCache = data || [];
@@ -27,7 +27,8 @@ async function renderBoatResults(){
   const skipperFilter = document.querySelector("#boatFinderSkipperInput")?.value || "";
   const byPort = await filterByPortNearby(boatCache, portFilter, b=>b.home_port, 25);
   const list = byPort.filter(b=>{
-    if(typeFilter && b.boat_type !== typeFilter) return false;
+    if(typeFilter === "yacht"){ if(!(b.boat_type === "yacht" || (b.boat_type === "motorboat" && Number(b.length_m || 0) >= 15))) return false; }
+    else if(typeFilter && b.boat_type !== typeFilter) return false;
     if(capacityFilter && Number(b.capacity||0) < capacityFilter) return false;
     if(skipperFilter === "with" && !b.skipper_included) return false;
     if(skipperFilter === "without" && b.skipper_included) return false;
