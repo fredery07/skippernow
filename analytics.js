@@ -115,7 +115,7 @@
     });
 
     const conversion = document.createElement("script");
-    conversion.src = "/conversion-ux-v1.js?v=20261030-sunset-cards-v1";
+    conversion.src = "/conversion-ux-v1.js?v=20261214-refined-home-v4";
     conversion.defer = true;
     document.head.appendChild(conversion);
 
