@@ -69,6 +69,17 @@
 }
 </style>
 
+<style id="sn-fleet-promo-style">
+.sn-fleet-promo{display:flex;align-items:center;gap:18px;padding:22px 24px;margin:20px 0 24px;border-radius:20px;background:linear-gradient(112deg,#0b3046,#116775);color:#fff;box-shadow:0 10px 24px #0b30461c}
+.sn-fleet-promo-icon{width:52px;height:52px;flex:0 0 52px;border-radius:16px;background:#ffffff1a;display:grid;place-items:center;font-size:30px;color:#b5eee7}
+.sn-fleet-promo-copy{flex:1;min-width:0}
+.sn-fleet-promo-label{color:#b5eee7;font-size:10px;font-weight:800;letter-spacing:.11em}
+.sn-fleet-promo h2{color:#fff;font-size:clamp(19px,2.4vw,25px);line-height:1.2;margin:5px 0 7px;letter-spacing:-.02em}
+.sn-fleet-promo p{color:#e0f1f3;font-size:13px;line-height:1.55;margin:0;max-width:680px}
+.sn-fleet-promo-cta{flex:0 0 auto;min-height:44px;background:white;color:#0b5059;border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
+.sn-fleet-promo-cta:hover{background:#e5f5f4}.sn-fleet-promo-cta:focus-visible{outline:3px solid #8ce0d4;outline-offset:3px}
+@media(max-width:700px){.sn-fleet-promo{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px 12px;padding:16px;margin:14px 0 18px;border-radius:16px}.sn-fleet-promo-icon{width:38px;height:38px;font-size:23px;border-radius:10px}.sn-fleet-promo-cta{grid-column:1/-1;width:100%}}
+</style>
 </head>
 <body>
 
@@ -164,6 +175,16 @@
 </div>
 
 <main class="shell">
+
+  <section class="sn-fleet-promo" aria-labelledby="snFleetPromoTitle">
+    <div class="sn-fleet-promo-icon" aria-hidden="true">✦</div>
+    <div class="sn-fleet-promo-copy">
+      <span class="sn-fleet-promo-label" data-fleet-fr="AGENCES &amp; LOUEURS PROFESSIONNELS" data-fleet-en="AGENCIES &amp; PROFESSIONAL RENTAL OPERATORS" data-fleet-es="AGENCIAS Y ALQUILADORES PROFESIONALES">AGENCES &amp; LOUEURS PROFESSIONNELS</span>
+      <h2 id="snFleetPromoTitle" data-fleet-fr="Votre flotte sur SkipperNow, sans tout recréer." data-fleet-en="Your fleet on SkipperNow, without starting over." data-fleet-es="Tu flota en SkipperNow, sin empezar de cero.">Votre flotte sur SkipperNow, sans tout recréer.</h2>
+      <p data-fleet-fr="Importez vos annonces avec l’IA depuis votre site internet, ou ajoutez jusqu’à 200 bateaux via Excel / CSV. Vérifiez vos fiches avant publication." data-fleet-en="Import listings from your website with AI, or add up to 200 boats via Excel / CSV. Review your listings before publication." data-fleet-es="Importa anuncios desde tu web con IA o añade hasta 200 barcos mediante Excel / CSV. Revisa las fichas antes de publicarlas.">Importez vos annonces avec l’IA depuis votre site internet, ou ajoutez jusqu’à 200 bateaux via Excel / CSV. Vérifiez vos fiches avant publication.</p>
+    </div>
+    <button id="snFleetPromoBtn" type="button" class="sn-fleet-promo-cta" data-fleet-fr="Importer ma flotte" data-fleet-en="Import my fleet" data-fleet-es="Importar mi flota">Importer ma flotte</button>
+  </section>
 
   <section class="rental-hub" id="rentalHub">
     <div class="rental-box">
@@ -949,5 +970,24 @@
 <script src="/skippernow-header-links.js?v=20261022-v1" defer></script>
 <script src="/boat-compliance.js?v=20261113-v1" defer></script>
 <script src="/partner-advantage.js?v=20261113-v1" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  const promo=document.querySelector(".sn-fleet-promo"),btn=document.querySelector("#snFleetPromoBtn"),select=document.querySelector("#languageSelect");
+  if(!promo||!btn)return;
+  const translate=()=>{const lang=["fr","en","es"].includes(select?.value)?select.value:"fr";promo.querySelectorAll("[data-fleet-fr]").forEach(el=>{el.textContent=el.getAttribute("data-fleet-"+lang)||el.getAttribute("data-fleet-fr");});};
+  select?.addEventListener("change",translate);translate();
+  btn.addEventListener("click",async()=>{
+    if(btn.disabled)return;
+    btn.disabled=true;
+    try{
+      if(typeof currentUser!=="undefined"&&currentUser){
+        await openDashboard("boats");
+      }else if(typeof openAccountModal==="function"){openAccountModal("create","owner");}
+      else{document.querySelector("#listBoatBtn")?.click();}
+    }catch(e){document.querySelector("#listBoatBtn")?.click();}
+    finally{btn.disabled=false;}
+  });
+});
+</script>
 </body>
 </html>
