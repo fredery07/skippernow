@@ -548,6 +548,19 @@ function profileCompletionPercent(profile){
   const done = checks.filter(Boolean).length;
   return Math.round((done / checks.length) * 100);
 }
+function snProviderImportHtml(){
+ const L=saleText,E=esc;
+ return `<section id="snProviderImport" style="padding:18px;margin:0 0 18px;border:1px solid #b9dcd8;border-radius:16px;background:#f3fbfa">
+ <h3 style="margin:0 0 6px;color:#0b686d">✦ ${E(L("Créer mon profil avec l’IA","Build my profile with AI","Crear mi perfil con IA"))}</h3>
+ <p class="muted">${E(L("Indiquez le site de votre entreprise : préparez votre présentation et préremplissez les informations de votre activité.","Enter your business website to draft your introduction and fill in your business details.","Introduce la web de tu empresa para preparar tu presentación y completar tus datos profesionales."))}</p>
+ <div class="field"><label for="snProviderWebsite">${E(L("Site internet professionnel","Business website","Web profesional"))}</label><input id="snProviderWebsite" type="text" inputmode="url" autocomplete="url" maxlength="1500" placeholder="https://www.votre-entreprise.fr"></div>
+ <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:12px 0"><input type="checkbox" data-provider-import-rights style="width:auto;margin-top:3px">${E(L("Je représente cette entreprise et suis autorisé à importer ses informations publiques.","I represent this business and am authorized to import its public information.","Represento a esta empresa y estoy autorizado a importar sus datos públicos."))}</label>
+ <button type="button" class="primary wide" data-provider-import-scan>${E(L("Analyser mon site internet","Analyze my website","Analizar mi web"))}</button>
+ <p role="status" aria-live="polite" data-provider-import-status style="font-size:13px;overflow-wrap:anywhere"></p><div data-provider-import-preview></div>
+ <p class="muted" style="font-size:12px;margin-bottom:0">${E(L("Vous choisissez les informations à utiliser. Les documents, assurances et photos restent à fournir par vos soins. Votre profil n’est pas enregistré automatiquement.","Choose which details to use. You still need to provide documents, insurance and photos. Your profile is not saved automatically.","Elige los datos que quieres usar. Debes aportar documentos, seguros y fotos. Tu perfil no se guarda automáticamente."))}</p>
+ </section>`;
+}
+
 function profileForm(profile){
  const isPro = ["skipper","provider","owner"].includes(profile?.role);
  const showPayout = ["skipper","provider"].includes(profile?.role);
@@ -557,6 +570,7 @@ function profileForm(profile){
       <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--navy);margin-bottom:6px"><span>${esc(t("account.profileCompletion"))}</span><span>${completion}%</span></div>
       <div style="background:var(--line);border-radius:999px;height:10px;overflow:hidden"><div style="background:var(--aqua);height:100%;width:${completion}%;border-radius:999px;transition:width .3s"></div></div>
     </div>` : ""}
+    ${["provider","skipper"].includes(profile?.role) ? snProviderImportHtml() : ""}
     ${!profile?.profile_photo_url ? `<div class="note-box" style="background:#fff8e6;border-color:#f5d98a;color:#8a6d1a">${esc(t("account.photoReminder"))}</div>` : ""}
     <div class="field"><label>${esc(t("account.photoLabel"))}</label>
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
