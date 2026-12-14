@@ -95,7 +95,7 @@
   const landing = /\/(skipper-|location-bateau-|boat-rental-|alquiler-barcos-)/i.test(path);
 
   function installHomePremiumPalette(){
-    if(!home || document.querySelector("style[data-sn-premium-palette]")) return;
+    if(!home || document.body.id==="sn-premium" || document.querySelector("style[data-sn-premium-palette]")) return;
     const style = document.createElement("style");
     style.dataset.snPremiumPalette = "1";
     style.textContent = `
@@ -162,7 +162,7 @@
   }
 
   function installHomeConversion(){
-    if(!home || document.querySelector("[data-sn-home-conversion]")) return;
+    if(!home || document.body.id==="sn-premium" || document.querySelector("[data-sn-home-conversion]")) return;
     const target = document.querySelector(".search-wrap") || document.querySelector("main") || document.body.firstElementChild;
     if(!target || !target.parentNode) return;
     const x=cp();
