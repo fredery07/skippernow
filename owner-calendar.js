@@ -25,6 +25,12 @@ async function refresh(main){
   <h3 style="color:white;margin:8px 0">${esc(lang("Calendrier et tarifs de vos bateaux","Boat availability and seasonal pricing","Calendario y tarifas por temporada"))}</h3>
   <p style="color:#e4f5f4;margin:0">${esc(lang("Bloquez les dates où votre bateau ne peut pas être loué et préparez vos tarifs par saison.","Block unavailable dates and set seasonal rates.","Bloquea fechas y establece tarifas de temporada."))}</p>
  </section>
+ <section class="request-card" style="padding:16px;margin-bottom:15px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(lang("Calendrier général de la flotte","Fleet overview","Calendario general de la flota"))}</h3><div style="display:flex;gap:8px;align-items:center"><button type="button" class="small-btn" id="snFleetPrev" aria-label="Previous month">‹</button><input id="snFleetMonth" type="month" value="${today.slice(0,7)}" style="max-width:155px"><button type="button" class="small-btn" id="snFleetNext" aria-label="Next month">›</button></div></div>
+ <p class="muted" style="font-size:12px">${esc(lang("Périodes bloquées et tarifs saisonniers enregistrés. Les autres dates ne constituent pas une garantie de disponibilité.","Saved blocks and seasonal rates. Other dates are not a guarantee of availability.","Bloqueos y tarifas guardados. Las demás fechas no garantizan disponibilidad."))}</p>
+ <div style="display:flex;gap:15px;flex-wrap:wrap;font-size:12px;margin:12px 0"><span>■ ${esc(lang("Bloqué","Blocked","Bloqueado"))}</span><span style="color:#17665f">■ ${esc(lang("Tarif saisonnier","Seasonal rate","Tarifa de temporada"))}</span><span style="color:#687c84">□ ${esc(lang("Non bloqué","Not blocked","No bloqueado"))}</span></div>
+ <div id="snFleetMatrix" style="overflow:auto;max-height:510px;border:1px solid #dfe8eb;border-radius:10px"></div>
+ </section>
  <section class="request-card" style="padding:18px;margin-bottom:15px">
   <h3>${esc(lang("Bloquer des dates","Block dates","Bloquear fechas"))}</h3>
   <form id="ownerBlockForm" style="${formStyle}">
@@ -59,6 +65,33 @@ async function refresh(main){
    ${rates.filter(x=>x.boat_id===b.id).length?rates.filter(x=>x.boat_id===b.id).map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:7px"><span>${esc(fmt(x.start_date))} → ${esc(fmt(x.end_date))}: ${esc(Number(x.price_per_day).toLocaleString("fr-FR",{style:"currency",currency:"EUR"}))}</span><button type="button" class="small-btn" data-delete-rate="${esc(x.id)}">${esc(lang("Supprimer","Remove","Eliminar"))}</button></div>`).join(""):`<p class="muted">${esc(lang("Aucun tarif saisonnier","No seasonal rates","Sin tarifas de temporada"))}</p>`}
   </div>
  </article>`).join("")}</div>`;
+ const monthInput=main.querySelector("#snFleetMonth"),matrix=main.querySelector("#snFleetMatrix");
+ function renderMatrix(){
+  const m=monthInput.value;if(!/^\d{4}-\d{2}$/.test(m))return;
+  const [year,month]=m.split("-").map(Number);if(year<1900||year>2200||month<1||month>12)return;
+  const count=new Date(Date.UTC(year,month,0)).getUTCDate();
+  const days=Array.from({length:count},(_,i)=>m+"-"+String(i+1).padStart(2,"0"));
+  const head='position:sticky;top:0;background:#f4f7f5;z-index:2;padding:8px;border-bottom:1px solid #dfe8eb;';
+  const first='position:sticky;left:0;background:#fff;z-index:1;min-width:145px;max-width:200px;text-align:left;padding:9px;border-bottom:1px solid #e8edef;';
+  const cell='min-width:36px;height:38px;text-align:center;border-bottom:1px solid #e8edef;border-right:1px solid #e8edef;font-size:10px;';
+  const locale=lang("fr-FR","en-GB","es-ES");
+  const money=n=>new Intl.NumberFormat(locale,{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
+  const inDate=(x,d)=>fmt(x.start_date)<=d&&fmt(x.end_date)>=d;
+  matrix.innerHTML='<table style="border-collapse:separate;border-spacing:0;width:100%;font-size:12px"><thead><tr><th style="'+head+first+'z-index:3;background:#f4f7f5">'+esc(lang("Bateau","Boat","Barco"))+'</th>'+days.map((d,i)=>'<th scope="col" style="'+head+'min-width:36px">'+(i+1)+'</th>').join("")+'</tr></thead><tbody>'+boats.map(b=>{
+   const bb=blocks.filter(x=>String(x.boat_id)===String(b.id)),rr=rates.filter(x=>String(x.boat_id)===String(b.id));
+   return '<tr><th scope="row" style="'+first+'">'+esc(b.name||"—")+'</th>'+days.map(d=>{
+    const blocked=b.rental_available===false||bb.some(x=>inDate(x,d)),season=rr.filter(x=>inDate(x,d));
+    const label=blocked?lang("Bloqué","Blocked","Bloqueado"):season.length>1?lang("Tarifs en conflit","Conflicting rates","Tarifas en conflicto"):season.length?money(Number(season[0].price_per_day)):lang("Non bloqué","Not blocked","No bloqueado");
+    const color=blocked?"#304a56":season.length>1?"#fff0cf":season.length?"#dcefe8":"#fff";
+    return '<td style="'+cell+'background:'+color+';color:'+(blocked?"#fff":"#17665f")+'" title="'+esc(d+" · "+label)+'" aria-label="'+esc(d+" · "+label)+'">'+(blocked?"×":season.length>1?"!":season.length?esc(money(Number(season[0].price_per_day))):"·")+'</td>';
+   }).join("")+'</tr>';
+  }).join("")+'</tbody></table>';
+ }
+ function shiftMonth(delta){const [y,m]=monthInput.value.split("-").map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));monthInput.value=d.toISOString().slice(0,7);renderMatrix();}
+ monthInput.addEventListener("change",renderMatrix);
+ main.querySelector("#snFleetPrev").addEventListener("click",()=>shiftMonth(-1));
+ main.querySelector("#snFleetNext").addEventListener("click",()=>shiftMonth(1));
+ renderMatrix();
  const hook=async(id,table,status,columns)=>{
   const form=main.querySelector("#"+id);
   form.onsubmit=async e=>{
