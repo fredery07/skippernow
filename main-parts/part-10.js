@@ -1,6 +1,48 @@
 "use strict";
+function snBindProviderImport(){
+ const area=document.querySelector("#snProviderImport");if(!area||area.dataset.bound)return;area.dataset.bound="1";
+ const L=saleText,owner=currentUser?.id,button=area.querySelector("[data-provider-import-scan]"),url=area.querySelector("#snProviderWebsite"),rights=area.querySelector("[data-provider-import-rights]"),status=area.querySelector("[data-provider-import-status]"),preview=area.querySelector("[data-provider-import-preview]");
+ const fields={full_name:["profileName",L("Nom commercial","Business name","Nombre comercial")],home_port:["profilePort",L("Zone d’intervention","Service area","Zona de servicio")],phone:["profilePhone",L("Téléphone professionnel","Business phone","Teléfono profesional")],skills:["profileSkills",L("Spécialités","Specialties","Especialidades")],bio:["profileBio",L("Présentation","Introduction","Presentación")],languages:["profileLanguages",L("Langues","Languages","Idiomas")],siret:["profileSiret","SIRET"],price_hour:["profilePriceHour",L("Tarif horaire (€)","Hourly price (€)","Tarifa por hora (€)") ]};
+ let busy=false;
+ function reset(){preview.replaceChildren();status.textContent="";}
+ url.addEventListener("input",reset);rights.addEventListener("change",reset);
+ button.addEventListener("click",async()=>{
+  if(busy||!owner||currentUser?.id!==owner)return;
+  reset();
+  if(!rights.checked||!url.value.trim()){status.textContent=L("Indiquez le site et confirmez vos droits.","Enter your website and confirm your rights.","Indica la web y confirma tus derechos.");return;}
+  busy=true;[button,url,rights].forEach(el=>el.disabled=true);
+  status.textContent=L("Analyse de votre site…","Analyzing your website…","Analizando tu web…");
+  try{
+   const {data:{session}}=await db.auth.getSession();if(!session||session.user.id!==owner)throw Error("Session expired");
+   const res=await fetch(SUPABASE_URL+"/functions/v1/import-provider-profile-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY},body:JSON.stringify({url:url.value.trim(),authorized:true,language:currentLang}),signal:AbortSignal.timeout(115000)});
+   const j=await res.json();
+   if(!res.ok){if(res.status===429)throw Error(L("Quota IA atteint. Vous pouvez compléter votre profil manuellement.","AI quota reached. You can complete your profile manually.","Cuota IA agotada. Puedes completar tu perfil manualmente."));throw Error(L("Analyse indisponible. Essayez la page précise de vos services ou complétez votre profil manuellement.","Scan unavailable. Try your specific services page or complete your profile manually.","Análisis no disponible. Prueba la página de servicios o completa tu perfil manualmente."));}
+   if(!area.isConnected||currentUser?.id!==owner)return;
+   const picks=[];
+   for(const [key,[id,label]] of Object.entries(fields)){
+    const value=j.draft?.[key],input=document.getElementById(id);
+    if(!input||!["string","number"].includes(typeof value)||!String(value).trim())continue;
+    const row=document.createElement("label");row.style.cssText="display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-top:1px solid #dce7eb";
+    const check=document.createElement("input");check.type="checkbox";check.checked=!input.value.trim();check.style.cssText="width:auto;margin-top:3px";
+    const copy=document.createElement("div");copy.style.cssText="min-width:0;overflow-wrap:anywhere";
+    const title=document.createElement("strong");title.textContent=label;
+    const detail=document.createElement("div");detail.style.cssText="font-size:13px;white-space:pre-wrap";detail.textContent=String(value);
+    copy.append(title,detail);
+    if(input.value.trim()){const old=document.createElement("small");old.className="muted";old.textContent=L("Valeur actuelle conservée sauf sélection.","Current value kept unless selected.","Se conserva el valor actual salvo selección.");copy.append(old);}
+    row.append(check,copy);preview.append(row);picks.push({id,value,check});
+   }
+   if(!picks.length){status.textContent=L("Aucune information exploitable trouvée.","No usable information found.","No se encontraron datos útiles.");return;}
+   if(Array.isArray(j.source_urls)&&j.source_urls.length){const src=document.createElement("details");const summary=document.createElement("summary");summary.textContent=L("Sources consultées","Sources consulted","Fuentes consultadas");src.append(summary);for(const source of j.source_urls){const d=document.createElement("div");d.style.cssText="font-size:12px;overflow-wrap:anywhere";d.textContent=String(source);src.append(d);}preview.append(src);}
+   const apply=document.createElement("button");apply.type="button";apply.className="small-btn fill";apply.style.marginTop="12px";apply.textContent=L("Utiliser les informations sélectionnées","Use selected information","Usar datos seleccionados");
+   apply.addEventListener("click",()=>{if(currentUser?.id!==owner||!rights.checked)return;const chosen=picks.filter(p=>p.check.checked);if(!chosen.length)return;for(const p of chosen){const input=document.getElementById(p.id);if(input){input.value=String(p.value);}}preview.replaceChildren();status.textContent=L("Informations ajoutées au formulaire. Vérifiez-les puis enregistrez votre profil.","Details added to your form. Review them and save your profile.","Datos añadidos al formulario. Revísalos y guarda tu perfil.");});
+   preview.append(apply);status.textContent=L("Sélectionnez les informations que vous souhaitez utiliser.","Select the information you want to use.","Selecciona los datos que quieres usar.");
+  }catch(e){status.textContent=String(e.message||e);}finally{busy=false;[button,url,rights].forEach(el=>el.disabled=false);}
+ });
+}
+
 function bindProfileForm(){
   bindProfilePortAutocomplete();
+  snBindProviderImport();
   document.querySelector("#profilePayoutLink")?.addEventListener("click", ()=>document.querySelector('.dash-side [data-panel="payments"]')?.click());
   document.querySelector("#changePasswordBtn")?.addEventListener("click", async ()=>{
     const pass=document.querySelector("#profileNewPassword")?.value||"";
