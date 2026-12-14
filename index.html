@@ -333,6 +333,15 @@ body#sn-premium{--sn-navy:#122e3c;--sn-teal:#1f6666;--sn-muted:#52676b;--sn-line
  #sn-premium .sn-home-main .trust-process{margin:28px 0 20px!important}
 }
 </style>
+<style id="sn-advanced-search-style">
+#boatFinderModal .sn-search-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;padding:12px;background:#f4f7f5;border:1px solid #e1e8e4;border-radius:12px}
+#boatFinderModal .sn-search-extra label{min-width:0;display:flex;flex-direction:column;gap:5px;color:#425b62;font-size:12px;font-weight:650}
+#boatFinderModal .sn-search-extra input:not([type=checkbox]),#boatFinderModal .sn-search-extra select{width:100%;min-width:0;border:1px solid #dfe8eb;border-radius:8px;background:#fff;padding:9px;color:#122e3c}
+#boatFinderModal .sn-search-extra .sn-favorites-filter{flex-direction:row;align-items:center;justify-content:center;gap:8px}
+#boatFinderModal .sn-favorites-filter input{accent-color:#1f6666;width:18px;height:18px}
+#boatFinderModal .sn-finder-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;color:#122e3c;font-size:14px;font-weight:700}
+@media(max-width:650px){#boatFinderModal .sn-search-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -895,6 +904,14 @@ body#sn-premium{--sn-navy:#122e3c;--sn-teal:#1f6666;--sn-muted:#52676b;--sn-line
         <option value="without" data-i18n="boatFinder.skipperWithout">Sans skipper</option>
       </select>
     </div>
+    <div class="sn-search-extra">
+      <label><span data-fleet-fr="Budget maximum (€)" data-fleet-en="Maximum budget (€)" data-fleet-es="Presupuesto máximo (€)">Budget maximum (€)</span><input id="boatFinderBudget" type="number" min="1" step="1" placeholder="€"></label>
+      <label><span data-fleet-fr="Tarif de référence" data-fleet-en="Rate basis" data-fleet-es="Tarifa de referencia">Tarif de référence</span><select id="boatFinderPeriod"><option value="day" data-i18n="duration.day">Journée</option><option value="half" data-i18n="duration.half">Demi-journée</option></select></label>
+      <label><span data-fleet-fr="Trier par" data-fleet-en="Sort by" data-fleet-es="Ordenar por">Trier par</span><select id="boatFinderSort"><option value="recent" data-fleet-fr="Nouveautés" data-fleet-en="Newest" data-fleet-es="Novedades">Nouveautés</option><option value="price_asc" data-fleet-fr="Prix croissant" data-fleet-en="Price low to high" data-fleet-es="Precio ascendente">Prix croissant</option><option value="price_desc" data-fleet-fr="Prix décroissant" data-fleet-en="Price high to low" data-fleet-es="Precio descendente">Prix décroissant</option><option value="capacity" data-fleet-fr="Capacité" data-fleet-en="Capacity" data-fleet-es="Capacidad">Capacité</option></select></label>
+      <label class="sn-favorites-filter"><input id="boatFinderFavorites" type="checkbox"><span data-fleet-fr="Mes favoris" data-fleet-en="My favorites" data-fleet-es="Mis favoritos">Mes favoris</span></label>
+    </div>
+    <div class="sn-finder-summary"><span id="boatFinderCount" role="status" aria-live="polite"></span><button type="button" class="small-btn" id="boatFinderReset" data-fleet-fr="Réinitialiser les filtres" data-fleet-en="Reset filters" data-fleet-es="Restablecer filtros">Réinitialiser les filtres</button></div>
+    <p class="muted" style="font-size:12px;margin:0 0 12px" data-fleet-fr="Tarifs indicatifs de location, hors frais et options éventuels. Disponibilité et prix final à confirmer." data-fleet-en="Indicative rental rates, excluding possible fees and extras. Final price and availability subject to confirmation." data-fleet-es="Tarifas indicativas, sin posibles gastos y extras. Precio final y disponibilidad por confirmar.">Tarifs indicatifs de location, hors frais et options éventuels. Disponibilité et prix final à confirmer.</p>
     <div id="boatFinderResults" class="boat-list"></div>
   </div>
 </div>
@@ -1215,7 +1232,7 @@ body#sn-premium{--sn-navy:#122e3c;--sn-teal:#1f6666;--sn-muted:#52676b;--sn-line
 <script src="/main-parts/part-01.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-02.js?v=20261113-partner-i18n-v2" defer></script>
 <script src="/main-parts/part-03.js?v=20261030-repair-v1" defer></script>
-<script src="/main-parts/part-04.js?v=20261214-premium-home-v3" defer></script>
+<script src="/main-parts/part-04.js?v=20261214-pro-search-v5" defer></script>
 <script src="/main-parts/part-05.js?v=20261213-account-design-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261030-repair-v1" defer></script>
