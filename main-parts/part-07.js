@@ -118,6 +118,7 @@ async function renderAdminDashboard(){
     {id:"disputes", label:t("dash.navDisputes"), group:t("dash.groupFinance")},
     {id:"commissions", label:t("dash.navCommissions"), group:t("dash.groupFinance")},
     {id:"users", label:t("dash.navUsers"), group:t("dash.groupAccounts")},
+    {id:"business-reviews",label:saleText("Vérifications professionnelles","Professional verifications","Verificaciones profesionales"),group:t("dash.groupAccounts")},
 
     {id:"nucReviews", label:"⚓ Contrôle NUC",group:t("dash.groupAccounts")},
     {id:"content", label:t("dash.navContent"), group:t("dash.groupContent")},
@@ -300,6 +301,7 @@ function renderAdminDirectRequests(main, missions, byId, filter="pending"){
 async function renderAdminPanel(panel){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
+  if(panel==="business-reviews"){await snRenderBusinessAdmin(main);return;}
   const {profiles, missions, settings, boats, payoutsById, ports, heroSlides, destTiles, activities} = await loadAdminData();
   adminProfilesCache = profiles;
   const byId = profilesById(profiles);
