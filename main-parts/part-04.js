@@ -305,7 +305,7 @@ function boatListCardHtml(b, mode="rental"){
     </div>
     <div class="boat-list-body">
       <div class="boat-list-top">
-        <h3 style="margin:0">${esc(normalizeBoatTitle(b))}${b.verified ? verifiedBoatBadgeHtml() : ""}</h3>
+        <h3 style="margin:0">${esc(normalizeBoatTitle(b))}${b.verified ? verifiedBoatBadgeHtml() : ""}${b.owner_business_verified===true && b.verified===true ? ` <span class="verified-badge" style="background:#e2f5ee;color:#08634c">✓ ${esc(saleText("Loueur vérifié","Verified rental business","Empresa de alquiler verificada"))}</span>` : ""}</h3>
       </div>
       <div class="boat-card-port">📍 ${esc(normalizePlaceLabel(b.home_port))}</div>
       ${b.description ? `<p class="boat-list-desc">${esc(b.description)}</p>` : ""}
@@ -331,7 +331,7 @@ function boatCardHtml(b, mode="rental"){
       <span class="boat-card-price">${priceLabel}</span>
     </div>
     <div class="boat-card-body">
-      <h3>${esc(normalizeBoatTitle(b))}${b.verified ? verifiedBoatBadgeHtml() : ""}</h3>
+      <h3>${esc(normalizeBoatTitle(b))}${b.verified ? verifiedBoatBadgeHtml() : ""}${b.owner_business_verified===true && b.verified===true ? ` <span class="verified-badge" style="background:#e2f5ee;color:#08634c">✓ ${esc(saleText("Loueur vérifié","Verified rental business","Empresa de alquiler verificada"))}</span>` : ""}</h3>
       <div class="boat-card-port">📍 ${esc(normalizePlaceLabel(b.home_port))}</div>
       ${chips.length ? `<div class="boat-card-specs-line">${chips.map(c=>`<span class="spec-chip">${c}</span>`).join("")}</div>` : ""}
     </div>
@@ -405,7 +405,7 @@ let homeProvidersCache = [];
 let homeProvidersIndex = 0;
 async function preloadHomeProviders(){
   const {data,error} = await db.from("profiles")
-    .select("id,full_name,role,provider_activity,home_port,profile_photo_url,rating,rating_count,featured,created_at")
+    .select("id,full_name,role,provider_activity,home_port,profile_photo_url,rating,rating_count,featured,created_at,business_verified")
     .eq("verified", true)
     .eq("available", true)
     .eq("suspended", false)
@@ -428,7 +428,7 @@ function renderHomeProvidersStrip(){
     const name=String(p.full_name||"—"),activity=activityLabel(p.provider_activity||"skipper"),initials=name.trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();
     const rating=Number(p.rating_count)>0?profileRatingText(p):"";
     let photo="";try{const u=new URL(p.profile_photo_url);if(u.protocol==="https:")photo=u.href;}catch{}
-    return `<article class="sn-pro-card"><div class="sn-pro-avatar"><span>${esc(initials)}</span>${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:""}</div><div class="sn-pro-info"><strong>${esc(name)}</strong><small>${esc(activity)}${p.home_port?" · "+esc(p.home_port):""}</small><span class="sn-pro-verification">✓ ${esc(t("card.verifiedBadge"))}${rating?" · "+esc(rating):""}</span><button type="button" class="sn-pro-view" data-sn-pro="${esc(p.id)}">${esc(t("card.viewProfile"))} →</button></div></article>`;
+    return `<article class="sn-pro-card"><div class="sn-pro-avatar"><span>${esc(initials)}</span>${photo?`<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">`:""}</div><div class="sn-pro-info"><strong>${esc(name)}</strong><small>${esc(activity)}${p.home_port?" · "+esc(p.home_port):""}</small><span class="sn-pro-verification">✓ ${esc(p.business_verified===true?saleText("Entreprise vérifiée","Verified business","Empresa verificada"):t("card.verifiedBadge"))}${rating?" · "+esc(rating):""}</span><button type="button" class="sn-pro-view" data-sn-pro="${esc(p.id)}">${esc(t("card.viewProfile"))} →</button></div></article>`;
   }).join("")}</div>`;
   box.querySelectorAll("img").forEach(img=>img.addEventListener("error",()=>img.remove(),{once:true}));
   box.querySelectorAll("[data-sn-pro]").forEach(btn=>btn.addEventListener("click",()=>openProfileDetail(btn.dataset.snPro)));
@@ -493,7 +493,7 @@ window.openBoatDetail = async function(id, mode){
     </div>
     <div style="padding-top:18px">
       <small style="color:var(--muted);font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:11px">${esc(viewMode==="sale"?saleText("VENTE DE BATEAUX","BOATS FOR SALE","BARCOS EN VENTA"):t("boatFinder.eyebrow"))}</small>
-      <h2 style="margin:4px 0 6px">${esc(normalizeBoatTitle(boat))}${boat.verified ? verifiedBoatBadgeHtml() : ""}</h2>
+      <h2 style="margin:4px 0 6px">${esc(normalizeBoatTitle(boat))}${boat.verified ? verifiedBoatBadgeHtml() : ""}${boat.owner_business_verified===true && boat.verified===true ? ` <span class="verified-badge" style="background:#e2f5ee;color:#08634c">✓ ${esc(saleText("Loueur vérifié","Verified rental business","Empresa de alquiler verificada"))}</span>` : ""}</h2>
       <div class="boat-card-port" style="margin-bottom:12px">📍 ${esc(boat.home_port||"—")}</div>
       ${boatSpecsLine(boat) ? `<div class="boat-card-specs-line" style="margin-bottom:18px;font-size:14px">${boatSpecsLine(boat)}</div>` : ""}
       ${saleFacts}
@@ -578,7 +578,7 @@ window.openProfileDetail = function(id, adminView){
     </div>
     <div style="padding-top:18px">
       <small style="color:var(--muted);font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:11px">${esc(activityLabel(activity))}</small>
-      <div class="name-row" style="margin:4px 0 6px"><h2 style="margin:0">${esc(p.full_name||"—")}${p.verified ? `<span class="ig-badge" title="${esc(t("card.verifiedBadge"))}"><svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="${esc(t("card.verifiedBadge"))}"><circle cx="12" cy="12" r="12" fill="#3897f0"/><path d="M9.5 12.8l-2-2-1.4 1.4L9.5 15.6l7.4-7.4-1.4-1.4z" fill="#fff"/></svg></span>` : ""}${featuredBadgeHtml(p)}</h2></div>
+      <div class="name-row" style="margin:4px 0 6px"><h2 style="margin:0">${esc(p.full_name||"—")}${p.verified ? `<span class="ig-badge" title="${esc(t("card.verifiedBadge"))}"><svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="${esc(t("card.verifiedBadge"))}"><circle cx="12" cy="12" r="12" fill="#3897f0"/><path d="M9.5 12.8l-2-2-1.4 1.4L9.5 15.6l7.4-7.4-1.4-1.4z" fill="#fff"/></svg></span>` : ""}${featuredBadgeHtml(p)}${p.business_verified===true ? ` <span class="verified-badge" style="background:#e2f5ee;color:#08634c">✓ ${esc(saleText("Entreprise vérifiée","Verified business","Empresa verificada"))}</span>` : ""}</h2></div>
       <div class="boat-card-port" style="margin-bottom:6px">📍 ${esc(p.home_port||"—")}</div>
       <div class="meta" style="margin-bottom:14px">${esc(profileRatingText(p))}${p.rating_count ? ` (${p.rating_count} ${esc(t(p.rating_count>1 ? "card.reviewsPlural" : "card.reviewsSingle"))})` : ""} · ${p.experience_years||0} ${esc(t("card.experience"))}${p.languages?" · "+esc(p.languages):""}</div>
       <div class="profile-facts"><div><strong>${esc(t("profile.area"))}</strong>${esc(p.home_port||"—")}${p.travel_radius_km ? `<p>${esc(t("profile.radius",{km:p.travel_radius_km}))}</p>` : ""}</div><div><strong>${esc(t("dash.navAvailability"))}</strong>${esc(t(canRequest ? "profile.available" : "profile.unavailable"))}</div></div>
