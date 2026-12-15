@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr" translate="no">
 <head>
-<meta name="skippernow-home-version" content="riviera-color-20261214-v6">
+<meta name="skippernow-home-version" content="calanque-hero-20261215-v7">
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -372,6 +372,14 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 #sn-premium>footer .mark{background:#123b52!important;color:#65ded6!important}
 #sn-premium #faqBubble #faqToggle{background:#0e2f44!important}
 @media(max-width:600px){#sn-premium .sn-category-image{border-radius:12px}#sn-premium .sn-home-main .sn-fleet-promo{box-shadow:none!important}}
+
+/* Calanque hero: keep the yacht on the right, copy readable on the left. */
+#sn-premium>.hero #heroBgContainer [data-sn-hero-primary]{background-position:center 55%!important;background-size:cover!important;background-repeat:no-repeat!important}
+#sn-premium>.hero .hero-shade{background:linear-gradient(90deg,rgba(8,28,40,.87) 0%,rgba(8,28,40,.74) 26%,rgba(8,28,40,.40) 43%,rgba(8,28,40,.08) 66%,transparent 84%)!important}
+@media(max-width:600px){
+ #sn-premium>.hero #heroBgContainer [data-sn-hero-primary]{background-position:76% 57%!important}
+ #sn-premium>.hero .hero-shade{background:linear-gradient(0deg,#122e3c36,transparent 55%)!important}
+}
 </style>
 <style id="sn-advanced-search-style">
 #boatFinderModal .sn-search-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;padding:12px;background:#f4f7f5;border:1px solid #e1e8e4;border-radius:12px}
@@ -410,7 +418,7 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 
 <section class="hero">
 <div id="heroBgContainer">
-  <div class="hero-bg active" data-sn-hero-primary style="background-image:url('https://images.pexels.com/photos/33374834/pexels-photo-33374834.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920'),url('/hero-main.avif')"></div>
+  <div class="hero-bg active" data-sn-hero-primary style="background-image:url('/hero-calanque.webp'),url('https://images.pexels.com/photos/33374834/pexels-photo-33374834.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920'),url('/hero-main.avif')"></div>
   <div class="hero-bg" data-bg="https://images.unsplash.com/photo-1624184780131-189b96898b84?auto=format&fit=crop&w=1200&q=72"></div>
   <div class="hero-bg" data-bg="https://images.unsplash.com/photo-1688076164054-a3a7667befc3?auto=format&fit=crop&w=1200&q=72"></div>
   <div class="hero-bg" data-bg="https://images.unsplash.com/photo-1719813916924-68f2cf5cc795?auto=format&fit=crop&w=1200&q=72"></div>
@@ -788,7 +796,7 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 
     </div>
   </section>
-<details class="sn-photo-credits"><summary data-fleet-fr="Crédits des photos d’illustration" data-fleet-en="Illustrative photo credits" data-fleet-es="Créditos de fotografías ilustrativas">Crédits des photos d’illustration</summary><p>Photos d’illustration : <a href="https://www.pexels.com/license/" target="_blank" rel="noopener noreferrer">Pexels</a> · <a href="https://www.pexels.com/photo/33374834/" target="_blank" rel="noopener noreferrer">33374834</a> · <a href="https://www.pexels.com/photo/4353556/" target="_blank" rel="noopener noreferrer">4353556</a> · <a href="https://www.pexels.com/photo/17630892/" target="_blank" rel="noopener noreferrer">17630892</a> · <a href="https://www.pexels.com/photo/4586857/" target="_blank" rel="noopener noreferrer">4586857</a> · <a href="https://www.pexels.com/photo/9600215/" target="_blank" rel="noopener noreferrer">9600215</a> · <a href="https://www.pexels.com/photo/31181801/" target="_blank" rel="noopener noreferrer">31181801</a> · <a href="https://www.pexels.com/photo/9326202/" target="_blank" rel="noopener noreferrer">9326202</a> · <a href="https://www.pexels.com/photo/3823225/" target="_blank" rel="noopener noreferrer">3823225</a> · <a href="https://www.pexels.com/photo/a-white-speed-boat-cruising-on-the-sea-13222330/" target="_blank" rel="noopener noreferrer">13222330</a> · <a href="https://www.pexels.com/photo/luxury-yacht-sailing-in-tropical-waters-37997975/" target="_blank" rel="noopener noreferrer">37997975</a> · <a href="https://www.pexels.com/photo/catamaran-with-lowered-sails-on-the-turquoise-ocean-21391631/" target="_blank" rel="noopener noreferrer">21391631</a> · <a href="https://www.pexels.com/photo/people-sailing-at-sea-in-a-sailboat-at-a-sunny-day-18314162/" target="_blank" rel="noopener noreferrer">18314162</a></p></details>
+<details class="sn-photo-credits"><summary data-fleet-fr="Crédits des photos d’illustration" data-fleet-en="Illustrative photo credits" data-fleet-es="Créditos de fotografías ilustrativas">Crédits des photos d’illustration</summary><p>Photos d’illustration : <a href="https://www.pexels.com/license/" target="_blank" rel="noopener noreferrer">Pexels</a> · <a href="https://www.pexels.com/photo/33374834/" target="_blank" rel="noopener noreferrer">33374834</a> · <a href="https://www.pexels.com/photo/4353556/" target="_blank" rel="noopener noreferrer">4353556</a> · <a href="https://www.pexels.com/photo/17630892/" target="_blank" rel="noopener noreferrer">17630892</a> · <a href="https://www.pexels.com/photo/4586857/" target="_blank" rel="noopener noreferrer">4586857</a> · <a href="https://www.pexels.com/photo/9600215/" target="_blank" rel="noopener noreferrer">9600215</a> · <a href="https://www.pexels.com/photo/31181801/" target="_blank" rel="noopener noreferrer">31181801</a> · <a href="https://www.pexels.com/photo/9326202/" target="_blank" rel="noopener noreferrer">9326202</a> · <a href="https://www.pexels.com/photo/3823225/" target="_blank" rel="noopener noreferrer">3823225</a> · <a href="https://www.pexels.com/photo/a-white-speed-boat-cruising-on-the-sea-13222330/" target="_blank" rel="noopener noreferrer">13222330</a> · <a href="https://www.pexels.com/photo/luxury-yacht-sailing-in-tropical-waters-37997975/" target="_blank" rel="noopener noreferrer">37997975</a> · <a href="https://www.pexels.com/photo/catamaran-with-lowered-sails-on-the-turquoise-ocean-21391631/" target="_blank" rel="noopener noreferrer">21391631</a> · <a href="https://www.pexels.com/photo/people-sailing-at-sea-in-a-sailboat-at-a-sunny-day-18314162/" target="_blank" rel="noopener noreferrer">18314162</a></p><p data-fleet-fr="Visuel de couverture : illustration originale générée par IA, non représentative d’une annonce de location." data-fleet-en="Cover visual: original AI-generated illustration, not an actual rental listing." data-fleet-es="Imagen de portada: ilustración original generada por IA, no corresponde a un anuncio real.">Visuel de couverture : illustration originale générée par IA, non représentative d’une annonce de location.</p></details>
 
 <div class="sn-legacy-home-content" hidden inert aria-hidden="true"><section class="difference-section" aria-labelledby="differenceTitle">
     <div class="difference-intro">
