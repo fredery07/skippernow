@@ -644,43 +644,23 @@ function trackSignupStarted(source){
 
 function setAuthMode(mode){
   authMode = mode;
+  selectedRole = "client";
   document.querySelector("#authModeCreate").classList.toggle("active", mode==="create");
   document.querySelector("#authModeLogin").classList.toggle("active", mode==="login");
-  document.querySelector("#roleChoice").style.display = mode==="create" ? "grid" : "none";
-  const hint=document.querySelector("#accountRoleHint");if(hint){hint.style.display=mode==="create"?"block":"none";hint.textContent=saleText("Choisissez votre première utilisation. Votre compte vous permettra aussi de réserver et de gérer vos bateaux.","Choose your first activity. Your account also lets you book services and manage boats.","Elige tu primera actividad. Tu cuenta también permite reservar servicios y gestionar barcos.");}
-  document.querySelector("#nameField").style.display = mode==="create" ? "block" : "none";
-  document.querySelector("#forgotPasswordBtn").style.display = mode==="login" ? "block" : "none";
-  document.querySelector("#accountTitle").textContent = mode==="create" ? saleText("Créer votre compte SkipperNow","Create your SkipperNow account","Crea tu cuenta SkipperNow") : t("account.loginTitle");
-  document.querySelector("#authSubmit").textContent = mode==="create" ? t("account.createSubmit") : t("account.loginSubmit");
-  document.querySelector("#authMessage").textContent = "";
+  const hint=document.querySelector("#accountRoleHint");
+  if(hint){hint.style.display=mode==="create"?"block":"none";hint.textContent=saleText("Un seul compte pour réserver, proposer vos services ou gérer votre flotte. Choisissez vos activités après votre inscription.","One account to book, offer services or manage your fleet. Choose your activities after signing up.","Una cuenta para reservar, ofrecer servicios o gestionar tu flota. Elige tus actividades después de registrarte.");}
+  document.querySelector("#nameField").style.display=mode==="create"?"block":"none";
+  document.querySelector("#forgotPasswordBtn").style.display=mode==="login"?"block":"none";
+  document.querySelector("#accountTitle").textContent=mode==="create"?saleText("Créer votre compte SkipperNow","Create your SkipperNow account","Crea tu cuenta SkipperNow"):t("account.loginTitle");
+  document.querySelector("#authSubmit").textContent=mode==="create"?t("account.createSubmit"):t("account.loginSubmit");
+  document.querySelector("#accountPassword").autocomplete=mode==="create"?"new-password":"current-password";
+  document.querySelector("#authMessage").textContent="";
   refreshRoleFields();
 }
-function setRole(role){
-  selectedRole = role;
-  document.querySelectorAll("#roleChoice .choice-card").forEach(c=>c.classList.toggle("active", c.dataset.role===role));
-  refreshRoleFields();
-}
+function setRole(_role){selectedRole="client";refreshRoleFields();}
 function refreshRoleFields(){
-  const titles={
-    client:saleText("Réserver","Book","Reservar"),
-    skipper:saleText("Exercer comme skipper","Work as a skipper","Trabajar como patrón"),
-    provider:saleText("Proposer mes services","Offer my services","Ofrecer mis servicios"),
-    owner:saleText("Louer mes bateaux","List my boats","Alquilar mis barcos")
-  };
-  document.querySelectorAll("#roleChoice [data-role]").forEach(card=>{const title=card.querySelector("b");if(title&&titles[card.dataset.role])title.textContent=titles[card.dataset.role];});
-  const needsPort = authMode==="create" && ["skipper","provider","owner"].includes(selectedRole);
-  document.querySelector("#portField").style.display = needsPort ? "block" : "none";
-  document.querySelector("#activityField").style.display = (authMode==="create" && selectedRole==="provider") ? "block" : "none";
-  if(authMode==="create" && selectedRole==="skipper") document.querySelector("#accountActivity").value = "skipper";
-  const portLabel = document.querySelector("#portField label");
-  const portInputField = document.querySelector("#accountPort");
-  if(selectedRole==="provider"){
-    portLabel.textContent = t("account.zoneLabel");
-    portInputField.placeholder = t("account.zonePlaceholder");
-  }else{
-    portLabel.textContent = t("account.portLabel");
-    portInputField.placeholder = t("account.portPlaceholder");
-  }
+  selectedRole="client";
+  for(const id of ["roleChoice","portField","activityField"]){const el=document.getElementById(id);if(el){el.hidden=true;el.style.display="none";}}
 }
 document.querySelector("#authModeCreate").addEventListener("click", ()=>{
   const startsSignup = authMode !== "create";
@@ -722,7 +702,7 @@ function openAccountModal(mode, role){
   const nextMode = mode || "create";
   if(currentUser && currentProfile && nextMode==="create"){void openDashboard("activities");return;}
   setAuthMode(nextMode);
-  if(role) setRole(role);
+  setRole("client");
   openModal("accountModal");
   if(nextMode === "create") trackSignupStarted("account_modal");
 }
