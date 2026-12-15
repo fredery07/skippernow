@@ -391,6 +391,14 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 @media(max-width:650px){#boatFinderModal .sn-search-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <link rel="stylesheet" href="/hero-calanque.css?v=20261215-v1">
+<style id="sn-universal-signup">
+#accountModal #roleChoice,#accountModal #portField,#accountModal #activityField{display:none!important}
+#accountModal .dialog{max-width:480px}
+#accountModal #accountRoleHint{color:#45606e;background:#eef8f7;border:1px solid #d5eae8;border-radius:12px;padding:12px 14px;font-size:14px}
+#accountModal .field{border-color:#dbe7e9!important;background:white!important}
+#accountModal .field:focus-within{border-color:#087c80!important}
+#accountModal #authSubmit{background:#087c80!important;color:white!important}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1097,15 +1105,15 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <div class="modal" data-nosnippet id="accountModal">
   <div class="dialog">
     <div class="dialog-top">
-      <div><small data-i18n="account.eyebrow">MON COMPTE</small><h2 id="accountTitle" data-i18n="account.createTitle">Créer votre activité sur SkipperNow</h2></div>
+      <div><small data-i18n="account.eyebrow">MON COMPTE</small><h2 id="accountTitle" data-i18n="account.createTitle">Créer votre compte SkipperNow</h2></div>
       <button class="close" data-close="accountModal" type="button">×</button>
     </div>
     <div class="toggle">
       <button class="active" id="authModeCreate" type="button" data-i18n="account.tabCreate">Créer un compte</button>
       <button id="authModeLogin" type="button" data-i18n="account.tabLogin">Se connecter</button>
     </div>
-    <p id="accountRoleHint" class="muted" style="margin:8px 0">Choisissez votre première utilisation. Votre compte vous permettra aussi de réserver et de gérer vos bateaux.</p>
-    <div class="choice-grid" id="roleChoice">
+    <p id="accountRoleHint" class="muted" style="margin:14px 0;line-height:1.55">Un seul compte pour réserver, proposer vos services ou gérer votre flotte. Choisissez vos activités après votre inscription.</p>
+    <div class="choice-grid" id="roleChoice" hidden style="display:none">
       <button class="choice-card active" data-role="client" type="button"><span>👤</span><b>Réserver</b><small data-i18n="account.roleClientDesc">Réserver un skipper, un prestataire ou un bateau</small></button>
       <button class="choice-card" data-role="skipper" type="button"><span>🧭</span><b>Exercer comme skipper</b><small data-i18n="account.roleSkipperDesc">Recevoir des demandes de sortie et de convoyage</small></button>
       <button class="choice-card" data-role="provider" type="button"><span>🛠️</span><b>Proposer mes services</b><small data-i18n="account.roleProviderDesc">Nettoyage, quai, chantier ou marin à la journée</small></button>
@@ -1113,23 +1121,23 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
     </div>
     <div class="field" id="nameField">
       <label data-i18n="account.nameLabel">PRÉNOM ET NOM</label>
-      <input id="accountName" data-i18n-placeholder="account.namePlaceholder" placeholder="Votre nom">
+      <input id="accountName" autocomplete="name" data-i18n-placeholder="account.namePlaceholder" placeholder="Votre nom">
     </div>
     <div class="field">
       <label data-i18n="account.emailLabel">EMAIL</label>
-      <input id="accountEmail" type="email" placeholder="nom@email.com">
+      <input id="accountEmail" type="email" autocomplete="email" placeholder="nom@email.com">
     </div>
     <div class="field">
       <label data-i18n="account.passwordLabel">MOT DE PASSE</label>
-      <input id="accountPassword" type="password" data-i18n-placeholder="account.passwordPlaceholder" placeholder="8 caractères minimum">
+      <input id="accountPassword" type="password" autocomplete="new-password" data-i18n-placeholder="account.passwordPlaceholder" placeholder="8 caractères minimum">
     </div>
-    <div class="field" id="portField" style="display:none;position:relative">
+    <div class="field" id="portField" hidden style="display:none;position:relative">
       <label data-i18n="account.portLabel">PORT PRINCIPAL — VILLE, PAYS</label>
       <input id="accountPort" autocomplete="off" data-i18n-placeholder="account.portPlaceholder" placeholder="Ex. Port Vauban, Antibes, France">
       <div id="accountPortSuggestions" class="port-suggestions"></div>
       <div class="muted" style="margin-top:4px;font-size:12px" data-i18n="account.portHelp">Choisissez une suggestion dans la liste pour que votre ville soit bien reconnue.</div>
     </div>
-    <div class="field" id="activityField" style="display:none">
+    <div class="field" id="activityField" hidden style="display:none">
       <label data-i18n="account.activityLabel">ACTIVITÉ PROPOSÉE</label>
       <select id="accountActivity">
         <option value="skipper" data-i18n="activity.skipper">Skipper professionnel</option>
@@ -1281,8 +1289,8 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-01.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-02.js?v=20261113-partner-i18n-v2" defer></script>
 <script src="/main-parts/part-03.js?v=20261030-repair-v1" defer></script>
-<script src="/main-parts/part-04.js?v=20261214-pro-search-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261213-account-design-v1" defer></script>
+<script src="/main-parts/part-04.js?v=20261215-universal-signup" defer></script>
+<script src="/main-parts/part-05.js?v=20261215-universal-signup" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261030-repair-v1" defer></script>
