@@ -768,6 +768,7 @@ function snUnifiedNav({professional,provider,rental}){
     if(provider)n.push({id:"excursions",label:t("dash.navExcursions")},{id:"nucDocs",label:"⚓ Documents NUC"});
     n.push({id:"myLink",label:t("dash.navMyLink")},{id:"availability",label:t("dash.navAvailability")});
   }
+  if(professional||rental)n.push({id:"business-verification",label:snLabel("Vérifier mon identité professionnelle","Verify professional identity","Verificar identidad profesional")});
   n.push({id:"messages",label:t("dash.navMessages"),group:snLabel("MON COMPTE","ACCOUNT","MI CUENTA")},{id:"profile",label:t("dash.navProfile")},{id:"support",label:t("dash.navSupport")});
   return n;
 }
@@ -801,6 +802,7 @@ async function renderUnifiedPanel(panel){
     const h=document.createElement("h3");h.id="dashPanelHeading";h.className="dash-panel-heading";main.before(h);
   }
   refreshDashboardIdentity(panel);
+  if(panel==="business-verification")return snRenderBusinessVerification(main);
   if(panel==="activities")return renderUnifiedActivities(main);
   if(panel==="requests")return renderClientPanel("requests",true);
   if(panel==="quotes"||panel==="messages"||panel==="support")return renderClientPanel(panel);
@@ -892,7 +894,7 @@ function renderUnifiedActivities(main){
  shortcut("message",l("Messages","Messages","Mensajes"),"messages")+
  shortcut("user",l("Mon profil","My profile","Mi perfil"),"profile")+
  '</div></section>'+
- (state.rental||state.professional?professionalGroup+bookGroup:bookGroup+professionalGroup)+
+ (state.rental||state.professional?'<div class="request-card" style="padding:14px;margin:12px 0"><strong>'+esc(l("Vérification de votre identité professionnelle","Professional identity verification","Verificación de identidad profesional"))+'</strong><p class="muted">'+esc(l("Préparez vos annonces librement. La publication nécessite une validation de votre identité.","Prepare listings freely. Publishing requires identity verification.","Prepara anuncios libremente. Publicar requiere verificar tu identidad."))+'</p><button type="button" class="small-btn fill" data-sn-activity="nav:business-verification">'+esc(l("Mon dossier de vérification","My verification dossier","Mi expediente de verificación"))+' →</button></div>':"")+(state.rental||state.professional?professionalGroup+bookGroup:bookGroup+professionalGroup)+
  '<div class="sn-help-line"><span>'+esc(l("Besoin d’aide pour configurer votre compte ?","Need help setting up your account?","¿Necesitas ayuda para configurar tu cuenta?"))+'</span><button type="button" class="sn-text-button" data-sn-activity="nav:support">'+esc(l("Nous contacter","Contact us","Contáctanos"))+' '+snAccountIcon("arrow")+'</button></div>'+
  (state.rental&&!state.forced&&!state.loadError?'<p class="sn-secondary-setting"><button type="button" class="sn-text-button" data-sn-activity="hide-fleet">'+esc(l("Masquer la gestion de flotte","Hide fleet management","Ocultar gestión de flota"))+'</button></p>':'')+
  (state.loadError?'<p class="muted">'+esc(l("Certaines informations de flotte n’ont pas pu être chargées. Actualisez la page.","Some fleet information could not be loaded. Refresh the page.","No se pudo cargar parte de la información de la flota. Actualiza la página."))+'</p>':'')+'</div>';
