@@ -46,15 +46,14 @@ document.querySelector("#authSubmit").addEventListener("click", async ()=>{
   const email = document.querySelector("#accountEmail").value.trim().toLowerCase();
   const password = document.querySelector("#accountPassword").value;
   const name = document.querySelector("#accountName").value.trim();
-  const portValue = document.querySelector("#accountPort").value.trim();
-  const activity = document.querySelector("#accountActivity").value;
+
   msg.style.color = "#b42318";
   msg.textContent = "";
 
   if(!email || password.length < 8){ msg.textContent = t("account.errMissing"); return; }
   if(authMode !== "login"){
     if(!name){ msg.textContent = t("account.errName"); return; }
-    if(["skipper","provider","owner"].includes(selectedRole) && !portValue){ msg.textContent = t("account.errPort"); return; }
+
   }
 
   submit.disabled = true;
@@ -74,12 +73,7 @@ document.querySelector("#authSubmit").addEventListener("click", async ()=>{
       return;
     }
 
-    const dbRole = selectedRole === "owner" ? "client" : selectedRole;
-    const metadata = {full_name:name, role:dbRole, lang:currentLang};
-    if(selectedRole === "owner") metadata.account_type = "owner";
-    if(selectedRole !== "client") metadata.home_port = portValue;
-    if(selectedRole === "provider") metadata.provider_activity = activity;
-    else if(selectedRole === "skipper") metadata.provider_activity = "skipper";
+    const metadata = {full_name:name, role:"client", lang:currentLang};
 
     const {data, error} = await db.auth.signUp({email, password, options:{data:metadata}});
     if(error) throw error;
