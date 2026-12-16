@@ -282,7 +282,8 @@ function bindAdminDashboardInteractions(){
   const activate=e=>{
     const target=e.target.closest("[data-admin-panel],[data-admin-detail],[data-open-path]");
     if(!target || (e.type==="keydown" && !["Enter"," "].includes(e.key))) return;
-    if(e.target.closest("button,select,input,textarea,a") && e.target!==target) return;
+    const nestedControl=e.target.closest("button,select,input,textarea,a");
+    if(nestedControl && nestedControl!==target && target.contains(nestedControl)) return;
     if(e.type==="keydown") e.preventDefault();
     if(target.dataset.adminPanel){
       if(target.dataset.adminPanel==="forms") adminFormsInitialFilter=target.dataset.adminFormFilter||"all";
