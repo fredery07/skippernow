@@ -407,6 +407,14 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 #accountModal .field:focus-within{border-color:#087c80!important}
 #accountModal #authSubmit{background:#087c80!important;color:white!important}
 </style>
+<style id="sn-search-20261216">
+#sn-premium>.search-wrap #searchForm{grid-template-columns:minmax(145px,1fr) minmax(190px,1.5fr) minmax(128px,1fr) minmax(125px,1fr) auto!important}
+#sn-premium>.search-wrap #searchForm .field{min-width:0}
+#sn-premium>.search-wrap #searchForm .field select,#sn-premium>.search-wrap #searchForm .field input{width:100%;min-width:0}
+#snServiceChooser::backdrop{background:rgba(5,23,41,.65)}
+#snServiceChooser button:focus-visible,#searchForm select:focus-visible,#searchForm input:focus-visible{outline:2px solid #087c80;outline-offset:3px}
+@media(max-width:850px){#sn-premium>.search-wrap #searchForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sn-premium>.search-wrap #searchForm .field:nth-child(-n+2),#sn-premium>.search-wrap #searchForm .search-btn{grid-column:1/-1}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -473,17 +481,25 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 
 <div class="search-wrap shell">
   <form class="search-card" id="searchForm">
+    <div class="field sn-search-kind">
+      <label for="snSearchKind" data-fleet-fr="JE RECHERCHE" data-fleet-en="I'M LOOKING FOR" data-fleet-es="BUSCO">JE RECHERCHE</label>
+      <select id="snSearchKind">
+        <option value="skipper" data-fleet-fr="Un skipper" data-fleet-en="A skipper" data-fleet-es="Un patrón">Un skipper</option>
+        <option value="boat_rental" data-fleet-fr="Un bateau" data-fleet-en="A boat" data-fleet-es="Un barco">Un bateau</option>
+        <option value="service" data-fleet-fr="Un service nautique" data-fleet-en="A marine service" data-fleet-es="Un servicio náutico">Un service nautique</option>
+      </select>
+    </div>
     <div class="field">
-      <label data-i18n="search.portLabel">PORT DE DÉPART — MONDE ENTIER</label>
+      <label for="portInput" data-i18n="search.portLabel">PORT DE DÉPART — MONDE ENTIER</label>
       <input id="portInput" type="search" name="q_port_main" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" data-i18n-placeholder="search.portPlaceholder" placeholder="Ex. Cannes, Miami, Ibiza…">
       <div id="portSuggestions" class="port-suggestions"></div>
     </div>
     <div class="field">
-      <label data-i18n="search.dateLabel">DATE</label>
+      <label for="dateInput" data-i18n="search.dateLabel">DATE</label>
       <input type="date" id="dateInput">
     </div>
     <div class="field">
-      <label data-i18n="search.durationLabel">DURÉE</label>
+      <label for="durationInput" data-i18n="search.durationLabel">DURÉE</label>
       <select id="durationInput">
         <option value="half" data-i18n="duration.half">Demi-journée</option>
         <option value="day" data-i18n="duration.day">Journée</option>
@@ -522,7 +538,7 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <article class="sn-category-card"><button type="button" class="sn-category-button" data-sn-category="sailboat"><div class="sn-category-image"><span aria-hidden="true">⚓</span><img src="https://images.pexels.com/photos/18314162/pexels-photo-18314162.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" loading="lazy" decoding="async" alt="" width="360" height="240"></div><span class="sn-category-name"><span data-fleet-fr="Voilier" data-fleet-en="Sailboat" data-fleet-es="Velero">Voilier</span><span aria-hidden="true">→</span></span></button></article>
 <article class="sn-category-card"><button type="button" class="sn-category-button" data-sn-category="rib"><div class="sn-category-image"><span aria-hidden="true">⚓</span><img src="https://images.pexels.com/photos/31181801/pexels-photo-31181801.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=640" loading="lazy" decoding="async" alt="" width="360" height="240"></div><span class="sn-category-name"><span data-fleet-fr="Semi-rigide" data-fleet-en="RIB" data-fleet-es="Semirrígida">Semi-rigide</span><span aria-hidden="true">→</span></span></button></article></div>
 </section>
-<section class="tile-browse" style="margin-top:44px">
+<section id="destinations" class="tile-browse" style="margin-top:44px">
     <h2 data-i18n="browseByPort.title">Nos destinations phares</h2>
     <div class="tile-scroll-row" id="portTileRow"></div><button type="button" id="snMoreDestinations" class="sn-home-textlink sn-destination-more" aria-expanded="false" data-fleet-fr="Voir toutes les destinations →" data-fleet-en="See all destinations →" data-fleet-es="Ver todos los destinos →">Voir toutes les destinations →</button>
   </section>
@@ -667,6 +683,11 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
           </div>
           <div>
             <strong>Services nautiques</strong>
+            <a href="/services-nautiques-cannes/">Nettoyage et services à Cannes</a><br>
+            <a href="/services-nautiques-antibes/">Nettoyage et services à Antibes</a><br>
+            <a href="/services-nautiques-nice/">Nettoyage et services à Nice</a><br>
+            <a href="/services-nautiques-monaco/">Nettoyage et services à Monaco</a><br>
+            <a href="/services-nautiques-saint-tropez/">Nettoyage et services à Saint-Tropez</a><br>
             <a href="/services-nautiques-mandelieu-la-napoule/">Prestataires à Mandelieu-La Napoule</a><br>
             <a href="/services-nautiques-theoule-sur-mer/">Prestataires à Théoule-sur-Mer</a><br>
             <a href="/services-nautiques-cap-d-ail/">Prestataires à Cap-d’Ail</a>
@@ -1297,17 +1318,17 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/analytics.js?v=20261214-refined-home-v4" defer></script>
 <script src="/main-parts/part-01.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-02.js?v=20261113-partner-i18n-v2" defer></script>
-<script src="/main-parts/part-03.js?v=20261215-business-v1" defer></script>
-<script src="/main-parts/part-04.js?v=20261215-business-v1" defer></script>
+<script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
+<script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261215-business-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261215-business-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>
 
-<script src="/home-choice-router.js?v=20261028-same-service-chooser-v2" defer></script>
+<script src="/home-choice-router.js?v=20261216-search-v1" defer></script>
 <script src="/owner-calendar.js?v=20261214-fleet-overview-v2" defer></script>
 <script src="/service-flow.js?v=20261214-refined-home-v4" defer></script>
 <script src="/provider-dashboard-v2.js?v=20261213-compte-unique-v1" defer></script>

@@ -4,8 +4,9 @@ async function openBoatFinder(presetPort, presetType){
   const box = document.querySelector("#boatFinderResults");
   box.innerHTML = `<div class="empty-note">…</div>`;
   const finderPort = document.querySelector("#boatFinderPortInput");
-  if(presetPort) finderPort.value = presetPort;
-  else if(portInput.value.trim()) finderPort.value = portInput.value.trim();
+  finderPort.value = presetPort ?? portInput.value.trim();
+  const period=document.getElementById("boatFinderPeriod");
+  if(period) period.value=document.getElementById("durationInput").value==="half"?"half":"day";
   document.querySelector("#boatFinderTypeInput").value = presetType || "";
   const {data, error} = await db.from("boats").select("*").in("listing_type",["rental","both"]).eq("rental_available",true).eq("verified",true).order("created_at",{ascending:false});
   if(error){ box.innerHTML = `<div class="empty-note">${esc(friendlyError(error))}</div>`; return; }

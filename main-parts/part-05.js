@@ -324,7 +324,7 @@ window.openBookingFor = function(targetId, name, homePort, activity, subcategory
     returnBtn=document.createElement("button");
     returnBtn.type="button";
     returnBtn.dataset.snReturnChoice="1";
-    returnBtn.textContent="← Retour aux deux options";
+    returnBtn.textContent=saleText("Retour aux deux options","Back to both options","Volver a las dos opciones");
     returnBtn.style.cssText="display:block;margin:0 0 14px;padding:10px 14px;border:1px solid #cadad9;border-radius:10px;background:#fff;color:#123b4a;font-weight:700;cursor:pointer";
     const heading=modal.querySelector("#bookingTargetName");
     (heading?.parentElement||modal.firstElementChild||modal).prepend(returnBtn);
@@ -333,8 +333,14 @@ window.openBookingFor = function(targetId, name, homePort, activity, subcategory
     const openService=!targetId && activity && activity!=="skipper" && activity!=="boat_rental";
     returnBtn.style.display=openService?"block":"none";
     returnBtn.onclick=()=>{
+      const chosenPort=document.querySelector("#bookingPort").value.trim();
+      const chosenDate=document.querySelector("#bookingDate").value;
+      const chosenDuration=document.querySelector("#bookingDuration").value;
+      portInput.value=chosenPort;
+      if(chosenDate) dateInput.value=chosenDate;
+      document.querySelector("#durationInput").value=chosenDuration;
       closeModal("bookingModal");
-      if(typeof window.snServiceChoiceBack==="function") window.snServiceChoiceBack(activity,name);
+      if(typeof window.snServiceChoiceBack==="function") window.snServiceChoiceBack(activity);
       else location.href="/?activity=service&source=home_choice";
     };
   }
@@ -351,11 +357,13 @@ function applyBookingDraftAndOpen(draft){
   if(draft.port) portInput.value = draft.port;
   if(draft.date) dateInput.value = draft.date;
   if(draft.duration) document.querySelector("#durationInput").value = draft.duration;
-  activeActivity = TAB_CONFIG[draft.activity] ? draft.activity : "skipper";
+  const validActivities = ["skipper","cleaning","dock_service","shipyard","day_sailor","provisioning","boat_rental","boat_rental_pro","excursion"];
+  const restoredActivity = validActivities.includes(draft.activity) ? draft.activity : "skipper";
+  if(TAB_CONFIG[restoredActivity]) activeActivity=restoredActivity;
   clearBookingDraft();
   const targetId = draft.targetId || null;
-  const name = targetId ? (draft.name || t("booking.defaultTarget")) : t("quickRequest.openTitle");
-  window.openBookingFor(targetId, name, draft.port || portInput.value, activeActivity, draft.subcategory || "", draft.targetRole || "");
+  const name = draft.name || (targetId ? t("booking.defaultTarget") : t("quickRequest.openTitle"));
+  window.openBookingFor(targetId, name, draft.port || portInput.value, restoredActivity, draft.subcategory || "", draft.targetRole || "");
   // openBookingFor vient de réinitialiser le formulaire avec des valeurs par
   // défaut : on restaure par-dessus les valeurs conservées du brouillon.
   if(draft.date) document.querySelector("#bookingDate").value = draft.date;

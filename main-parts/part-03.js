@@ -569,8 +569,10 @@ async function loadListings(){
 
 document.querySelector("#searchForm").addEventListener("submit", e=>{
   e.preventDefault();
-  loadListings();
-  document.querySelector("main").scrollIntoView({behavior:"smooth"});
+  const kind=document.getElementById("snSearchKind")?.value || "skipper";
+  if(kind==="boat_rental"){openBoatFinder(portInput.value.trim());return;}
+  if(kind==="service"){window.openSkipperNowServiceChooser();return;}
+  showProviderResults("skipper");openModal("providerModal");
 });
 
 document.querySelector("#heroSkipper").addEventListener("click", ()=>{
@@ -578,9 +580,9 @@ document.querySelector("#heroSkipper").addEventListener("click", ()=>{
   openModal("providerModal");
 });
 document.querySelector("#heroProviders").addEventListener("click", ()=>{
-  window.location.assign("/?activity=service&source=home_choice");
+  window.openSkipperNowServiceChooser();
 });
-document.querySelector("#quickRequestBtn")?.addEventListener("click", ()=>window.location.assign("/?activity=service&source=home_choice"));
+document.querySelector("#quickRequestBtn")?.addEventListener("click", ()=>window.openSkipperNowServiceChooser());
 document.querySelectorAll(".provider-service").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     if(PROVIDER_SUBCATEGORIES[btn.dataset.activity]) showProviderSubcategories(btn.dataset.activity);

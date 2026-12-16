@@ -31,6 +31,11 @@ const STATIC_CITIES = new Set([
 // Pages locales dédiées aux prestataires nautiques. Elles complètent les pages
 // skipper et location sans mélanger les trois offres dans les résultats locaux.
 const STATIC_FR_SERVICE_PAGES = [
+  "services-nautiques-cannes",
+  "services-nautiques-antibes",
+  "services-nautiques-nice",
+  "services-nautiques-monaco",
+  "services-nautiques-saint-tropez",
   "services-nautiques-mandelieu-la-napoule",
   "services-nautiques-theoule-sur-mer",
   "services-nautiques-cap-d-ail"
@@ -108,7 +113,7 @@ const STATIC_BLOG_PAGES = [
   "blog/preparer-sa-sortie-en-mer"
 ];
 
-const STATIC_PLATFORM_PAGES = ["devenir-partenaire"];
+const STATIC_PLATFORM_PAGES = ["devenir-partenaire","fondateur"];
 
 function slugify(str) {
   return str
