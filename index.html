@@ -415,6 +415,69 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 #snServiceChooser button:focus-visible,#searchForm select:focus-visible,#searchForm input:focus-visible{outline:2px solid #087c80;outline-offset:3px}
 @media(max-width:850px){#sn-premium>.search-wrap #searchForm{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sn-premium>.search-wrap #searchForm .field:nth-child(-n+2),#sn-premium>.search-wrap #searchForm .search-btn{grid-column:1/-1}}
 </style>
+<style id="sn-admin-ui-20261216">
+#dashboardModal .sn-dashboard-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+#dashboardModal .sn-dashboard-title{min-width:0}
+#dashboardModal .sn-admin-logout{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 14px;background:#fff;color:#a52d38;border:1px solid #e6b9bd;border-radius:10px;font:inherit;font-weight:750;font-size:14px;cursor:pointer;white-space:nowrap}
+#dashboardModal .sn-admin-logout[hidden]{display:none!important}
+#dashboardModal .sn-admin-logout:hover{background:#fff0f1;border-color:#bb5d66}
+#dashboardModal .sn-admin-logout:disabled,#dashboardModal .sn-admin-refresh:disabled{opacity:.55;cursor:wait}
+#dashboardModal.sn-admin-mode .dialog.large{width:min(1360px,96vw);max-width:1360px;background:#f4f7f9}
+#dashboardModal.sn-admin-mode .dialog-top{background:#fff;align-items:center;padding-top:17px;padding-bottom:17px}
+#dashboardModal.sn-admin-mode .dash-account{background:#fff;padding:12px 18px;margin:0 0 14px;box-shadow:none;border:1px solid #dce7eb;border-radius:14px}
+#dashboardModal.sn-admin-mode .dash-avatar{width:42px;height:42px;font-size:17px;border-radius:12px;box-shadow:none}
+#dashboardModal.sn-admin-mode .dash-account h3{font-size:17px;margin:3px 0}
+#dashboardModal.sn-admin-mode .dash-account-tags{margin-top:5px}
+#dashboardModal.sn-admin-mode .dash-account-tags span{padding:3px 8px;box-shadow:none}
+#dashboardModal .sn-admin-shell{gap:16px;grid-template-columns:230px minmax(0,1fr)}
+#dashboardModal .sn-admin-shell .dash-side{background:#0b3044;box-shadow:none;border-radius:14px;padding:12px 10px}
+#dashboardModal .sn-admin-shell .dash-side button{min-height:43px;font-size:14px;line-height:1.35;padding:9px 10px;text-align:left;white-space:normal}
+#dashboardModal .sn-admin-shell .dash-side-group{font-size:11px;color:#c5dbe0!important}
+#dashboardModal .sn-admin-shell .dash-main{background:#fff;box-shadow:none;border-radius:14px;padding:18px}
+#dashboardModal.sn-admin-mode .sn-admin-panelbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+#dashboardModal.sn-admin-mode .dash-panel-heading{margin:0;font-size:21px}
+#dashboardModal.sn-admin-mode .dash-panel-heading:after{display:none}
+#dashboardModal .sn-admin-refresh{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid #ccdfe3;border-radius:10px;background:#fff;color:#155364;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#dashboardModal .sn-admin-refresh:hover{background:#edf7f6}
+#dashboardModal .sn-admin-triage{margin-bottom:20px}
+#dashboardModal .sn-admin-triage h4{font-size:15px;margin:0 0 10px;color:#102f40}
+#dashboardModal .sn-admin-triage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#dashboardModal .sn-admin-task{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:8px;text-align:left;border:1px solid #dbe7e9;background:#f7fafb;color:#173b4c;border-radius:12px;padding:13px;font:inherit;cursor:pointer;min-width:0}
+#dashboardModal .sn-admin-task strong{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+#dashboardModal .sn-admin-task>span:last-child{grid-column:1/-1;font-size:14px;line-height:1.3;font-weight:650}
+#dashboardModal .sn-admin-task-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#155364;background:#e5f1f3}
+#dashboardModal .sn-admin-task.warn{background:#fff8e9;border-color:#ead6a9;color:#754d12}
+#dashboardModal .sn-admin-task.danger{background:#fff1f1;border-color:#f0c4c6;color:#9e2934}
+#dashboardModal .sn-admin-task:hover{border-color:#087c80}
+#dashboardModal .sn-admin-logout:focus-visible,#dashboardModal .sn-admin-task:focus-visible,#dashboardModal .sn-admin-refresh:focus-visible{outline:3px solid #087c80;outline-offset:2px}
+#dashboardModal .sn-admin-shell .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+#dashboardModal .sn-admin-shell .kpi-top>span:first-child{font-size:12px;line-height:1.45;text-transform:none}
+#dashboardModal .sn-admin-shell .kpi strong{font-size:clamp(20px,2.1vw,27px);overflow-wrap:anywhere}
+@media(min-width:801px) and (min-height:580px){#dashboardModal.sn-admin-mode .dialog.large{height:94dvh;max-height:calc(100dvh - 24px)}#dashboardModal .sn-admin-shell{grid-template-columns:230px minmax(0,1fr)!important}}
+@media(max-width:1050px){#dashboardModal .sn-admin-triage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){
+ #dashboardModal.sn-admin-mode .dialog.large{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);height:calc(100dvh - 16px);width:calc(100vw - 16px);padding:16px;overflow:hidden}
+ #dashboardModal.sn-admin-mode .dialog-top{flex:0 0 auto;margin:-16px -16px 12px;padding:12px;gap:8px;border-radius:16px 16px 0 0}
+ #dashboardModal.sn-admin-mode .dialog-top h2{font-size:18px;line-height:1.15}
+ #dashboardModal.sn-admin-mode .sn-admin-logout{padding:8px;font-size:12px;gap:5px}
+ #dashboardModal.sn-admin-mode .sn-dashboard-actions{gap:6px}
+ #dashboardModal.sn-admin-mode #dashboardBody{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+ #dashboardModal.sn-admin-mode .dash-account{padding:10px 12px}
+ #dashboardModal .sn-admin-shell{grid-template-columns:minmax(0,1fr);gap:10px}
+ #dashboardModal .sn-admin-shell .sn-mobile-menu{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;background:#0b3044;color:#fff;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:750;text-align:left;cursor:pointer}
+ #dashboardModal .sn-admin-shell .sn-mobile-menu span{flex:1}
+ #dashboardModal .sn-admin-shell .sn-mobile-menu svg{width:18px;height:18px}
+ #dashboardModal .sn-admin-shell .dash-side{display:none;position:static;height:auto}
+ #dashboardModal .sn-admin-shell.sn-menu-open .dash-side{display:block}
+ #dashboardModal .sn-admin-shell .dash-side-group{display:block}
+ #dashboardModal .sn-admin-shell .dash-side button{width:100%}
+ #dashboardModal .sn-admin-shell .dash-main{padding:12px}
+ #dashboardModal.sn-admin-mode .dash-panel-heading{font-size:18px}
+ #dashboardModal .sn-admin-task{padding:10px}
+ #dashboardModal .sn-admin-task>span:last-child{font-size:13px}
+}
+@media(max-width:360px){#dashboardModal .sn-admin-logout svg{display:none}#dashboardModal .sn-admin-triage-grid{gap:6px}#dashboardModal .sn-admin-task strong{font-size:21px}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1291,8 +1354,11 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <div class="modal" data-nosnippet id="dashboardModal">
   <div class="dialog large">
     <div class="dialog-top">
-      <div><small id="dashRole" data-i18n="dash.clientEyebrow">ESPACE CLIENT</small><h2 id="dashTitle" data-i18n="dash.clientTitle">Mon espace</h2></div>
-      <button class="close" data-close="dashboardModal" type="button">×</button>
+      <div class="sn-dashboard-title"><small id="dashRole" data-i18n="dash.clientEyebrow">ESPACE CLIENT</small><h2 id="dashTitle" data-i18n="dash.clientTitle">Mon espace</h2></div>
+      <div class="sn-dashboard-actions">
+        <button id="dashLogoutTop" class="sn-admin-logout" type="button" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 012 2v14a2 2 0 01-2 2h-7"/></svg><span data-i18n="dash.logout">Se déconnecter</span></button>
+        <button class="close" data-close="dashboardModal" type="button" aria-label="Fermer">×</button>
+      </div>
     </div>
     <div id="dashboardBody"></div>
   </div>
@@ -1321,9 +1387,9 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261216-search-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-admin-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261215-business-v1" defer></script>
+<script src="/main-parts/part-07.js?v=20261216-admin-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261030-repair-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>

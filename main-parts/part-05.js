@@ -644,10 +644,12 @@ async function openDashboard(initialPanel){
   document.querySelector("#dashRole").textContent = t(roleEyebrow);
   document.querySelector("#dashTitle").textContent = t(roleTitle);
 
-  if(role === "admin") await renderAdminDashboard();
-  else await renderUnifiedDashboard(typeof initialPanel === "string" ? initialPanel : "activities");
-
-  openModal("dashboardModal");
+  const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
+  modal.classList.toggle("sn-admin-mode",role==="admin");top.hidden=role!=="admin";
+  if(role==="admin"){
+    document.getElementById("dashboardBody").innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
+    openModal("dashboardModal");await renderAdminDashboard();
+  }else{await renderUnifiedDashboard(typeof initialPanel === "string" ? initialPanel : "activities");openModal("dashboardModal");}
 }
 
 const NAV_ICONS = {
@@ -699,51 +701,66 @@ function refreshDashboardIdentity(panel){
   if(nav && heading) heading.textContent = nav.textContent.trim();
 }
 function dashShell(navItems, activePanel){
-  const unified=navItems.some(n=>n.id==="activities");
+  const admin=currentProfile?.role==="admin";
+  const unified=!admin&&navItems.some(n=>n.id==="activities");
   let lastGroup = null, rows = "";
   navItems.forEach(n=>{
     if(n.group && n.group !== lastGroup){ rows += `<div class="dash-side-group">${esc(n.group)}</div>`; lastGroup = n.group; }
     rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||(unified?snAccountIcon(({activities:"home","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
   });
-  return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell${unified?" sn-unified-shell":""}">
-    ${unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
-    <aside class="dash-side"${unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
+  return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell${admin?" sn-admin-shell":unified?" sn-unified-shell":""}">
+    ${admin||unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(admin?snLabel("Menu administrateur","Admin menu","Menú administrador"):snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
+    <aside class="dash-side"${admin||unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
       ${rows}
-      <button class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>
+      ${admin?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
     </aside>
-    <section class="dash-main"><h3 class="dash-panel-heading" id="dashPanelHeading">${esc(navItems.find(n=>n.id===activePanel)?.label || "")}</h3><div id="dashMain"></div></section>
+    <section class="dash-main"><div class="sn-admin-panelbar"><h3 class="dash-panel-heading" id="dashPanelHeading">${esc(navItems.find(n=>n.id===activePanel)?.label || "")}</h3>${admin?`<button type="button" id="snAdminRefresh" class="sn-admin-refresh">${NAV_ICONS.refunds}<span>${esc(snLabel("Actualiser","Refresh","Actualizar"))}</span></button>`:""}</div><div id="dashMain"></div></section>
   </div>`;
 }
 function bindDashNav(renderFn){
   const menu=document.querySelector(".sn-mobile-menu");
-  const shell=menu?.closest(".sn-unified-shell");
+  const shell=menu?.closest(".dash-shell");
+  const admin=shell?.classList.contains("sn-admin-shell");
   if(menu&&shell){
     const setOpen=open=>{menu.setAttribute("aria-expanded",String(open));shell.classList.toggle("sn-menu-open",open);};
     menu.addEventListener("click",()=>setOpen(menu.getAttribute("aria-expanded")!=="true"));
     shell.querySelector(".dash-side")?.addEventListener("click",e=>{
-      if(e.target.closest("button[data-panel]")&&window.matchMedia("(max-width:760px)").matches){setOpen(false);menu.focus();}
+      if(e.target.closest("button[data-panel]")&&window.matchMedia(admin?"(max-width:800px)":"(max-width:760px)").matches){setOpen(false);menu.focus();}
     });
   }
-  document.querySelectorAll(".dash-side button").forEach(btn=>{
-    btn.addEventListener("click", async ()=>{
-      if(btn.dataset.panel === "__logout"){ await logout(); return; }
-      if(btn.dataset.panel === "boats"){ adminBoatsFilterOwnerId = null; editingBoatId = null; }
-      unsubscribeThreadChannel();
-      document.querySelectorAll(".dash-side button").forEach(b=>b.classList.toggle("active", b===btn));
-      const heading = document.querySelector("#dashPanelHeading");
-      if(heading) heading.textContent = btn.textContent.trim();
-      await renderFn(btn.dataset.panel);
-    });
-  });
+  const buttons=[...document.querySelectorAll("#dashboardBody .dash-side button[data-panel]")];
+  const refresh=document.getElementById("snAdminRefresh");
+  let busy=false;
+  async function navigate(btn,resetBoatFilter){
+    if(busy||!btn)return;
+    if(btn.dataset.panel==="__logout"){await logout();return;}
+    if(resetBoatFilter&&btn.dataset.panel==="boats"){adminBoatsFilterOwnerId=null;editingBoatId=null;}
+    unsubscribeThreadChannel();
+    buttons.forEach(b=>{b.classList.toggle("active",b===btn);if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+    const heading=document.getElementById("dashPanelHeading");if(heading)heading.textContent=btn.textContent.trim();
+    const main=document.getElementById("dashMain");
+    if(admin){busy=true;buttons.forEach(b=>b.disabled=true);if(refresh)refresh.disabled=true;main?.setAttribute("aria-busy","true");if(main)main.innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';main?.closest(".dash-main")?.scrollTo({top:0});}
+    try{await renderFn(btn.dataset.panel);}
+    catch(error){if(!admin)throw error;if(main?.isConnected)main.innerHTML='<div class="empty-note" role="alert">'+esc(friendlyError(error))+'</div>';}
+    finally{if(admin){busy=false;buttons.forEach(b=>b.disabled=false);if(refresh)refresh.disabled=false;main?.removeAttribute("aria-busy");}}
+  }
+  buttons.forEach(btn=>btn.addEventListener("click",()=>navigate(btn,true)));
+  refresh?.addEventListener("click",()=>navigate(buttons.find(b=>b.classList.contains("active")),false));
 }
+let snLogoutBusy=false;
 async function logout(){
-  unsubscribeThreadChannel();
-  const {error}=await db.auth.signOut();
-  if(error){alert(saleText("Déconnexion impossible. Réessayez.","Unable to sign out. Please try again.","No se pudo cerrar sesión."));return;}
-  currentUser = null; currentProfile = null;
-  closeModal("dashboardModal");
-  refreshAccountButton();
+  if(snLogoutBusy)return;snLogoutBusy=true;
+  const top=document.getElementById("dashLogoutTop");if(top)top.disabled=true;
+  try{
+    unsubscribeThreadChannel();const {error}=await db.auth.signOut();if(error)throw error;
+    currentUser=null;currentProfile=null;closeModal("dashboardModal");
+    document.getElementById("adminDetailBackdrop")?.remove();
+    document.getElementById("dashboardBody").replaceChildren();
+    document.getElementById("dashboardModal").classList.remove("sn-admin-mode");if(top)top.hidden=true;refreshAccountButton();
+  }catch(error){alert(saleText("Déconnexion impossible. Réessayez.","Unable to sign out. Please try again.","No se pudo cerrar sesión."));}
+  finally{snLogoutBusy=false;if(top)top.disabled=false;}
 }
+document.getElementById("dashLogoutTop").addEventListener("click",logout);
 
 async function renderClientDashboard(){return renderUnifiedDashboard("requests");}
 

@@ -110,7 +110,7 @@ async function renderAdminDashboard(){
     {id:"traffic", label:t("dash.navTraffic"), group:t("dash.groupActivity")},
     {id:"forms", label:t("dash.navForms"), group:t("dash.groupActivity")},
     {id:"missions", label:t("dash.navMissions"), group:t("dash.groupActivity")},
-    {id:"directRequests", label:"Demandes aux prestataires", group:t("dash.groupActivity")},
+    {id:"directRequests", label:saleText("Demandes aux prestataires","Provider requests","Solicitudes a profesionales"), group:t("dash.groupActivity")},
     {id:"messages", label:t("dash.navMessages"), group:t("dash.groupActivity")},
     {id:"payments", label:t("dash.navPayments"), group:t("dash.groupFinance")},
     {id:"payouts", label:t("dash.navPayouts"), group:t("dash.groupFinance")},
@@ -118,6 +118,7 @@ async function renderAdminDashboard(){
     {id:"disputes", label:t("dash.navDisputes"), group:t("dash.groupFinance")},
     {id:"commissions", label:t("dash.navCommissions"), group:t("dash.groupFinance")},
     {id:"users", label:t("dash.navUsers"), group:t("dash.groupAccounts")},
+    {id:"boats", label:saleText("Bateaux et annonces","Boats and listings","Barcos y anuncios"), group:t("dash.groupAccounts")},
     {id:"business-reviews",label:saleText("Vérifications professionnelles","Professional verifications","Verificaciones profesionales"),group:t("dash.groupAccounts")},
 
     {id:"nucReviews", label:"⚓ Contrôle NUC",group:t("dash.groupAccounts")},
@@ -128,10 +129,15 @@ async function renderAdminDashboard(){
   ], "overview");
   bindDashNav(renderAdminPanel);
   bindAdminDashboardInteractions();
-  await renderAdminPanel("overview");
+  const main=document.getElementById("dashMain"),refresh=document.getElementById("snAdminRefresh"),nav=[...body.querySelectorAll(".dash-side button")];
+  nav.forEach(b=>b.disabled=true);if(refresh)refresh.disabled=true;
+  main.innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
+  try{await renderAdminPanel("overview");}
+  catch(error){if(main.isConnected)main.innerHTML='<div class="empty-note" role="alert">'+esc(friendlyError(error))+'</div>';}
+  finally{nav.forEach(b=>b.disabled=false);if(refresh)refresh.disabled=false;}
 }
 async function loadAdminData(){
-  const [{data:profiles},{data:missions},{data:settings},{data:boats},{data:payouts},{data:ports},{data:heroSlides},{data:destTiles},{data:activities}] = await Promise.all([
+  const responses = await Promise.all([
     db.from("profiles").select("*").order("created_at",{ascending:false}),
     db.from("missions").select("*").order("created_at",{ascending:false}),
     db.from("platform_settings").select("*").eq("id",1).maybeSingle(),
@@ -142,6 +148,9 @@ async function loadAdminData(){
     db.from("destination_tiles").select("*").order("order_index",{ascending:true}),
     db.from("port_activities").select("*").order("order_index",{ascending:true})
   ]);
+  const coreError=responses[0].error||responses[1].error||responses[3].error;
+  if(coreError)throw coreError;
+  const [{data:profiles},{data:missions},{data:settings},{data:boats},{data:payouts},{data:ports},{data:heroSlides},{data:destTiles},{data:activities}]=responses;
   return {
     profiles: profiles || [],
     missions: missions || [],
@@ -301,8 +310,11 @@ function renderAdminDirectRequests(main, missions, byId, filter="pending"){
 async function renderAdminPanel(panel){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
+  if(!main||currentProfile?.role!=="admin")return;
   if(panel==="business-reviews"){await snRenderBusinessAdmin(main);return;}
+  const adminId=currentUser?.id;
   const {profiles, missions, settings, boats, payoutsById, ports, heroSlides, destTiles, activities} = await loadAdminData();
+  if(!main.isConnected||currentUser?.id!==adminId||currentProfile?.role!=="admin")return;
   adminProfilesCache = profiles;
   const byId = profilesById(profiles);
   adminMissionsCache = missions;
@@ -322,9 +334,19 @@ async function renderAdminPanel(panel){
     const priorityItems = [
       ...pending.slice(0,5).map(p=>({type:"validation",level:"warn",title:p.full_name||"—",sub:t("dash.priorityValidation")+" · "+(p.role==="skipper"?t("account.roleSkipper"):t("account.roleProvider")),id:p.id})),
       ...missions.filter(m=>m.dispute_status==="open").slice(0,5).map(m=>({type:"dispute",level:"danger",title:(byId[m.skipper_id]?.full_name||byId[m.client_id]?.full_name||"—"),sub:t("dash.priorityDispute")+" · "+money(m.amount_cents||0),id:m.id})),
-      ...toPayout.slice(0,5).map(m=>({type:"payout",level:"warn",title:byId[m.skipper_id]?.full_name||"—",sub:t("dash.priorityPayout")+" · "+money(m.amount_cents||0),id:m.id}))
+      ...toPayout.slice(0,5).map(m=>({type:"payout",level:"warn",title:byId[m.provider_id||m.skipper_id]?.full_name||"—",sub:t("dash.priorityPayout")+" · "+money(m.amount_cents||0),id:m.id}))
+    ];
+    if(!main.isConnected||currentUser?.id!==adminId)return;
+    const actions=[
+      {panel:"directRequests",label:saleText("Demandes sans devis","Requests awaiting quotes","Solicitudes sin presupuesto"),count:missions.filter(m=>m.client_id&&(m.provider_id||m.skipper_id)&&m.status==="pending").length,kind:"warn",icon:NAV_ICONS.requests},
+      {panel:"users",label:saleText("Profils à valider","Profiles to verify","Perfiles por validar"),count:pending.length,kind:"warn",icon:NAV_ICONS.users},
+      {panel:"payouts",label:saleText("Virements à traiter","Payouts to process","Transferencias pendientes"),count:toPayout.length,kind:"warn",icon:NAV_ICONS.payouts},
+      {panel:"disputes",label:saleText("Litiges ouverts","Open disputes","Disputas abiertas"),count:openDisputes,kind:"danger",icon:NAV_ICONS.disputes}
     ];
     main.innerHTML = `
+      <section class="sn-admin-triage" aria-label="${esc(saleText("À traiter","Needs attention","Por atender"))}"><h4>${esc(saleText("À traiter","Needs attention","Por atender"))}</h4>
+        <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}"><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
+      </section>
       <div class="priority-queue">
         <div class="priority-queue-head">${NAV_ICONS.disputes}${esc(t("dash.priorityQueueTitle"))}${priorityItems.length?`<span class="count-pill">${priorityItems.length}</span>`:""}</div>
         ${priorityItems.length ? priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}"><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join("") : `<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
