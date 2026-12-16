@@ -500,6 +500,40 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 #dashboardModal .sn-admin-managed[open] summary{margin-bottom:8px}
 @media(max-width:600px){#dashboardModal .sn-admin-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#dashboardModal .sn-admin-filter-search{grid-column:1/-1}#dashboardModal .sn-admin-filter-field{min-width:0}#dashboardModal .sn-admin-filter-field input,#dashboardModal .sn-admin-filter-field select{font-size:16px}#dashboardModal .sn-admin-listtools{padding:10px}#dashboardModal .sn-admin-pagination{gap:7px;flex-wrap:wrap}}
 </style>
+<style id="sn-ceo-style">
+#dashboardModal .sn-ceo{display:grid;gap:16px;color:#183744}
+#dashboardModal .sn-ceo-heading,#dashboardModal .sn-ceo-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#dashboardModal .sn-ceo h3,#dashboardModal .sn-ceo h4{margin:0;color:#15394a;line-height:1.3}
+#dashboardModal .sn-ceo h3{font-size:21px}#dashboardModal .sn-ceo h4{font-size:16px}
+#dashboardModal .sn-ceo-heading p,#dashboardModal .sn-ceo-section-head p{margin:5px 0 0;color:#526773;font-size:13px;line-height:1.4}
+#dashboardModal .sn-ceo-period{display:grid;gap:5px;flex-shrink:0;color:#365665;font-size:12px;font-weight:700}
+#dashboardModal .sn-ceo-period select{border:1px solid #c9dce2;border-radius:8px;min-height:42px;padding:8px 12px;background:white;color:#163846;font-size:15px}
+#dashboardModal .sn-ceo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#dashboardModal .sn-ceo-grid3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+#dashboardModal .sn-ceo-kpi{padding:15px;border:1px solid #d5e4e9;border-radius:12px;background:#fff;display:grid;align-content:start;gap:7px;min-width:0}
+#dashboardModal .sn-ceo-kpi>span{font-size:13px;font-weight:750;color:#416472;line-height:1.35}
+#dashboardModal .sn-ceo-kpi strong{font-size:clamp(20px,2.1vw,30px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#173c4b}
+#dashboardModal .sn-ceo-kpi small{font-size:12px;color:#516b76;line-height:1.4}
+#dashboardModal .sn-ceo-kpi.good{border-color:#add9cb;background:#eef9f4}#dashboardModal .sn-ceo-kpi.good strong{color:#176b56}
+#dashboardModal .sn-ceo-kpi.warn{border-color:#e9d4ab;background:#fffaf0}#dashboardModal .sn-ceo-kpi.warn strong{color:#805314}
+#dashboardModal .sn-ceo-section{padding:17px;border-radius:14px;border:1px solid #d5e4e9;background:#fff;min-width:0}
+#dashboardModal .sn-ceo-legend{display:flex;gap:14px;flex-wrap:wrap;margin:15px 0;font-size:12px;color:#385866}
+#dashboardModal .sn-ceo-legend span{display:flex;gap:6px;align-items:center}#dashboardModal .sn-ceo-legend i{width:11px;height:11px;border-radius:3px;background:#237f9a}#dashboardModal .sn-ceo-legend i.fee{background:#259779}
+#dashboardModal .sn-ceo-chart{display:grid;gap:11px}#dashboardModal .sn-ceo-month{display:grid;grid-template-columns:minmax(62px,88px) minmax(0,1fr);align-items:center;gap:9px}
+#dashboardModal .sn-ceo-month time{font-weight:700;font-size:12px;color:#3a5968}
+#dashboardModal .sn-ceo-pair{display:grid;gap:4px}#dashboardModal .sn-ceo-pair>div{display:grid;gap:9px;grid-template-columns:minmax(0,1fr) minmax(82px,auto);align-items:center}
+#dashboardModal .sn-ceo-pair span{text-align:right;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#284b59}
+#dashboardModal .sn-ceo-track{height:11px;background:#eff4f6;border-radius:4px;overflow:hidden}#dashboardModal .sn-ceo-bar{height:100%;border-radius:4px;background:#237f9a}#dashboardModal .sn-ceo-bar.fee{background:#259779}
+#dashboardModal .sn-ceo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#dashboardModal .sn-ceo-actions button{min-height:42px}
+#dashboardModal .sn-ceo-tablewrap{overflow-x:auto;margin-top:12px}#dashboardModal .sn-ceo-table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+#dashboardModal .sn-ceo-table th,#dashboardModal .sn-ceo-table td{padding:9px 10px;border-bottom:1px solid #e1ecef;white-space:nowrap}
+#dashboardModal .sn-ceo-table th:first-child{text-align:left}#dashboardModal .sn-ceo-table thead th{background:#f1f7f9;color:#3b5f6e}
+#dashboardModal .sn-ceo-note{font-size:12px;color:#526773;line-height:1.55;margin:9px 0 0}#dashboardModal .sn-ceo-notice{margin:0;padding:13px;border:1px solid #d5e4e9;border-radius:10px;background:#f4f8fa}#dashboardModal .sn-ceo-notice p{margin:6px 0 0}
+#dashboardModal .sn-ceo-shortcut{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:#eaf5f8;border:1px solid #bedde5;border-radius:12px;padding:13px 15px;margin-bottom:14px;color:#17576b;cursor:pointer}
+#dashboardModal .sn-ceo-shortcut>span:first-child{display:grid;grid-template-columns:18px 1fr;gap:5px 9px;align-items:center}#dashboardModal .sn-ceo-shortcut small{grid-column:2;font-size:12px;color:#426b78}#dashboardModal .sn-ceo-shortcut:hover{background:#dceff3}
+@media(max-width:800px){#dashboardModal .sn-ceo-grid3{grid-template-columns:1fr}#dashboardModal .sn-ceo-section{padding:12px}#dashboardModal .sn-ceo-kpi{padding:11px}#dashboardModal .sn-ceo-month{grid-template-columns:62px minmax(0,1fr)}}
+@media(max-width:440px){#dashboardModal .sn-ceo-heading{flex-wrap:wrap}#dashboardModal .sn-ceo-grid:not(.sn-ceo-grid3){grid-template-columns:1fr 1fr}#dashboardModal .sn-ceo-kpi strong{font-size:19px}#dashboardModal .sn-ceo-pair>div{gap:4px;grid-template-columns:minmax(0,1fr) minmax(72px,auto)}#dashboardModal .sn-ceo-pair span{font-size:11px}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1409,9 +1443,9 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261216-admin-filters-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-ceo-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261216-admin-filters-v1" defer></script>
+<script src="/main-parts/part-07.js?v=20261216-ceo-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>

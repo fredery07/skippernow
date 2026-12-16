@@ -107,6 +107,7 @@ async function renderAdminDashboard(initialPanel="overview"){
   const body = document.querySelector("#dashboardBody");
   const navItems=[
     {id:"overview", label:t("dash.navOverview"), group:t("dash.groupActivity")},
+    {id:"ceo", label:saleText("Pilotage CEO","CEO dashboard","Panel CEO"), group:t("dash.groupActivity")},
     {id:"traffic", label:t("dash.navTraffic"), group:t("dash.groupActivity")},
     {id:"forms", label:t("dash.navForms"), group:t("dash.groupActivity")},
     {id:"missions", label:t("dash.navMissions"), group:t("dash.groupActivity")},
@@ -392,12 +393,119 @@ function renderAdminDirectRequests(main, missions, byId, filter="pending"){
   main.querySelectorAll("[data-direct-filter]").forEach(btn=>btn.addEventListener("click",()=>{const state=snAdminListState("directRequests");state.page=1;state.sort=btn.dataset.directFilter==="pending"?"old":"recent";renderAdminDirectRequests(main,missions,byId,btn.dataset.directFilter);}));
 }
 
+
+// CEO reporting: read-only mission ledger, never a Stripe balance or accounting P&L.
+async function snCeoLoadMissions(){
+  const columns="id,created_at,paid_at,transferred_at,status,payment_status,amount_cents,urgent_fee_cents,platform_fee_cents,currency,dispute_status";
+  const rows=[];let last=null;
+  for(;;){
+    let query=db.from("missions").select(columns).order("id",{ascending:true}).limit(250);
+    if(last!==null)query=query.gt("id",last);
+    const {data,error}=await query;
+    if(error)throw error;
+    if(!data?.length)break;
+    rows.push(...data);const next=data[data.length-1].id;
+    if(next===last)throw new Error("Pagination error");
+    last=next;
+  }
+  return rows;
+}
+function snCeoMonthKey(date){
+  if(!date)return "";
+  const d=new Date(date);if(!Number.isFinite(d.getTime()))return "";
+  const parts=new Intl.DateTimeFormat("en",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit"}).formatToParts(d);
+  return parts.find(p=>p.type==="year").value+"-"+parts.find(p=>p.type==="month").value;
+}
+function snCeoReport(rows,months,now=new Date()){
+  const [year,month]=snCeoMonthKey(now).split("-").map(Number);
+  const buckets=Array.from({length:months},(_,i)=>{
+    const date=new Date(Date.UTC(year,month-months+i,1));
+    return {key:date.toISOString().slice(0,7),requests:0,paid:0,gross:0,fees:0,refunds:0,refundPending:0,transfers:0};
+  });
+  const byMonth=new Map(buckets.map(b=>[b.key,b]));
+  const validPaid=new Set(["paid","payout_ready","transferred","refund_requested","refunded","refund_rejected"]);
+  const feeEligible=new Set(["paid","payout_ready","transferred","refund_rejected"]);
+  const amount=v=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+  let waiting=0,waitingCount=0,held=0,heldCount=0,blocked=0,blockedCount=0,otherCurrency=0,undated=0,undatedTransfer=0;
+  for(const m of rows){
+    const req=byMonth.get(snCeoMonthKey(m.created_at));if(req)req.requests++;
+    if(String(m.currency||"eur").toLowerCase()!=="eur"){otherCurrency++;continue;}
+    const total=amount(m.amount_cents)+amount(m.urgent_fee_cents),fee=Math.min(total,amount(m.platform_fee_cents)),net=total-fee;
+    if(validPaid.has(m.payment_status)){
+      const key=snCeoMonthKey(m.paid_at),b=byMonth.get(key);
+      if(!key)undated++;
+      if(b){
+        b.paid++;b.gross+=total;
+        if(feeEligible.has(m.payment_status))b.fees+=fee;
+        if(m.payment_status==="refunded")b.refunds+=total;
+        if(m.payment_status==="refund_requested")b.refundPending+=total;
+      }
+    }
+    if(m.payment_status==="transferred"){
+      const key=snCeoMonthKey(m.transferred_at),b=byMonth.get(key);
+      if(!key)undatedTransfer++;if(b)b.transfers+=net;
+    }
+    if(["paid","payout_ready","refund_rejected","refund_requested"].includes(m.payment_status)){
+      if(m.dispute_status==="open"||m.payment_status==="refund_requested"){blocked+=net;blockedCount++;}
+      else if(m.payment_status==="payout_ready"){waiting+=net;waitingCount++;}
+      else{held+=net;heldCount++;}
+    }
+  }
+  const totals=buckets.reduce((acc,b)=>{for(const k of ["requests","paid","gross","fees","refunds","refundPending","transfers"])acc[k]+=b[k];return acc;},{requests:0,paid:0,gross:0,fees:0,refunds:0,refundPending:0,transfers:0});
+  return {buckets,totals,waiting,waitingCount,held,heldCount,blocked,blockedCount,otherCurrency,undated,undatedTransfer};
+}
+function snRenderCeo(main,rows){
+  const L=saleText,state=snAdminListState("ceo",{months:6}),n=[3,6,12].includes(state.months)?state.months:6;
+  const r=snCeoReport(rows,n),a=r.totals;
+  const monthLabel=key=>new Intl.DateTimeFormat(currentLang||"fr",{month:"short",year:"2-digit",timeZone:"UTC"}).format(new Date(key+"-01T00:00:00Z"));
+  const fmt=v=>money(v);
+  const card=(label,value,detail,kind="")=>`<article class="sn-ceo-kpi ${kind}"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></article>`;
+  const max=Math.max(1,...r.buckets.map(b=>b.gross));
+  const bar=(value,kind)=>`<div class="sn-ceo-track" aria-hidden="true"><div class="sn-ceo-bar ${kind}" style="width:${Math.min(100,value/max*100)}%"></div></div>`;
+  const notes=[];
+  if(r.undated||r.undatedTransfer)notes.push(L(`${r.undated} paiement(s) et ${r.undatedTransfer} virement(s) sans date : exclus des totaux par mois.`,`${r.undated} payment(s) and ${r.undatedTransfer} transfer(s) without dates: excluded from monthly totals.`,`${r.undated} pago(s) y ${r.undatedTransfer} transferencia(s) sin fecha: excluidos de los totales mensuales.`));
+  if(r.otherCurrency)notes.push(L(`${r.otherCurrency} mission(s) en devise autre que EUR : exclues des montants.`,`${r.otherCurrency} job(s) in currencies other than EUR: excluded from amounts.`,`${r.otherCurrency} servicio(s) en moneda distinta del EUR: excluidos de los importes.`));
+  main.innerHTML=`<section class="sn-ceo">
+    <div class="sn-ceo-heading"><div><h3>${esc(L("Pilotage financier","Financial performance","Control financiero"))}</h3><p>${esc(L("Missions de services · EUR · mois en cours inclus","Service jobs · EUR · current month included","Servicios · EUR · mes actual incluido"))}</p></div>
+      <label class="sn-ceo-period"><span>${esc(L("Période","Period","Periodo"))}</span><select data-ceo-period>${[3,6,12].map(v=>`<option value="${v}" ${v===n?"selected":""}>${esc(L(v+" mois",v+" months",v+" meses"))}</option>`).join("")}</select></label></div>
+    <div class="sn-ceo-grid">
+      ${card(L("Encaissements bruts enregistrés","Recorded gross payments","Cobros brutos registrados"),fmt(a.gross),L(a.paid+" paiements (avant remboursements)",a.paid+" payments (before refunds)",a.paid+" pagos (antes de reembolsos)"))}
+      ${card(L("Commissions enregistrées","Recorded commissions","Comisiones registradas"),fmt(a.fees),L("Hors remboursements demandés ou effectués","Excludes requested or completed refunds","Sin reembolsos solicitados o realizados"),"good")}
+      ${card(L("Virements effectués","Transfers made","Transferencias realizadas"),fmt(a.transfers),L("Selon la date de virement","By transfer date","Según fecha de transferencia"))}
+      ${card(L("Remboursements enregistrés","Recorded refunds","Reembolsos registrados"),fmt(a.refunds),L("Montant initial des missions remboursées","Original amount of refunded jobs","Importe inicial de servicios reembolsados"))}
+    </div>
+    <section class="sn-ceo-section"><div class="sn-ceo-section-head"><div><h4>${esc(L("Évolution mensuelle","Monthly evolution","Evolución mensual"))}</h4><p>${esc(L("Par date de paiement · même échelle en euros","By payment date · same euro scale","Por fecha de pago · misma escala en euros"))}</p></div></div>
+      <div class="sn-ceo-legend"><span><i></i>${esc(L("Encaissements bruts","Gross payments","Cobros brutos"))}</span><span><i class="fee"></i>${esc(L("Commissions","Commissions","Comisiones"))}</span></div>
+      <div class="sn-ceo-chart">${r.buckets.map(b=>`<div class="sn-ceo-month"><time datetime="${b.key}">${esc(monthLabel(b.key))}</time><div class="sn-ceo-pair"><div>${bar(b.gross,"gross")}<span>${esc(fmt(b.gross))}</span></div><div>${bar(b.fees,"fee")}<span>${esc(fmt(b.fees))}</span></div></div></div>`).join("")}</div>
+    </section>
+    <section class="sn-ceo-section"><div class="sn-ceo-section-head"><div><h4>${esc(L("Prestataires : sommes à suivre","Professional payouts to monitor","Importes pendientes de profesionales"))}</h4><p>${esc(L("Situation actuelle, toutes dates confondues · montants hors commission","Current snapshot, all dates · amounts after commission","Situación actual, todas las fechas · importes sin comisión"))}</p></div></div>
+      <div class="sn-ceo-grid sn-ceo-grid3">
+        ${card(L("Virements à traiter","Payouts to process","Transferencias por tramitar"),fmt(r.waiting),L(r.waitingCount+" mission(s) prête(s)",r.waitingCount+" ready job(s)",r.waitingCount+" servicio(s) listo(s)"),"warn")}
+        ${card(L("Pas encore prêts au virement","Not yet ready for payout","Aún no listos para transferir"),fmt(r.held),L(r.heldCount+" mission(s) payée(s)",r.heldCount+" paid job(s)",r.heldCount+" servicio(s) pagado(s)"))}
+        ${card(L("À contrôler : litiges / remboursements","Review: disputes / refunds","Revisar: disputas / reembolsos"),fmt(r.blocked),L(r.blockedCount+" mission(s)",r.blockedCount+" job(s)",r.blockedCount+" servicio(s)"),"warn")}
+      </div>
+      <div class="sn-ceo-actions"><button type="button" class="small-btn" data-admin-panel="payouts">${esc(L("Ouvrir les virements","Open payouts","Abrir transferencias"))}</button><button type="button" class="small-btn" data-admin-panel="refunds">${esc(L("Ouvrir les remboursements","Open refunds","Abrir reembolsos"))}</button><button type="button" class="small-btn" data-admin-panel="payments">${esc(L("Ouvrir les paiements","Open payments","Abrir pagos"))}</button></div>
+    </section>
+    <section class="sn-ceo-section"><div class="sn-ceo-section-head"><div><h4>${esc(L("Activité et détail mensuel","Activity and monthly breakdown","Actividad y detalle mensual"))}</h4><p>${esc(L(a.requests+" demandes créées sur la période",a.requests+" requests created in the period",a.requests+" solicitudes creadas en el periodo"))}</p></div></div>
+      <div class="sn-ceo-tablewrap"><table class="sn-ceo-table"><thead><tr>${[L("Mois","Month","Mes"),L("Demandes","Requests","Solicitudes"),L("Payées","Paid","Pagadas"),L("Brut","Gross","Bruto"),L("Commissions","Commissions","Comisiones"),L("Remboursées*","Refunded*","Reembolsadas*"),L("Remboursement demandé*","Refund requested*","Reembolso solicitado*"),L("Virements","Transfers","Transferencias")].map(v=>`<th scope="col">${esc(v)}</th>`).join("")}</tr></thead><tbody>${r.buckets.map(b=>`<tr><th scope="row">${esc(monthLabel(b.key))}</th><td>${b.requests}</td><td>${b.paid}</td><td>${esc(fmt(b.gross))}</td><td>${esc(fmt(b.fees))}</td><td>${esc(fmt(b.refunds))}</td><td>${esc(fmt(b.refundPending))}</td><td>${esc(fmt(b.transfers))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="sn-ceo-note">${esc(L("* Montant initial, classé au mois du paiement. Les demandes sont classées par date de création, les virements par date de transfert.","* Original amount, grouped by payment month. Requests use creation date; transfers use transfer date.","* Importe inicial, agrupado por mes de pago. Las solicitudes usan fecha de creación; las transferencias, fecha de envío."))}</p>
+    </section>
+    <div class="sn-ceo-note sn-ceo-notice">${esc(L("Indicateurs fondés sur les missions enregistrées, pas sur le solde Stripe ni sur une comptabilité certifiée. Les locations de bateaux gérées séparément, les frais Stripe, les taxes et les charges ne sont pas inclus.","Indicators use recorded jobs, not the Stripe balance or audited accounts. Separately managed boat rentals, Stripe fees, taxes and expenses are not included.","Indicadores basados en servicios registrados, no en el saldo Stripe ni en contabilidad auditada. No incluyen alquileres gestionados aparte, comisiones Stripe, impuestos ni gastos."))}${notes.map(s=>`<p>${esc(s)}</p>`).join("")}</div>
+  </section>`;
+  main.querySelector("[data-ceo-period]").addEventListener("change",e=>{state.months=Number(e.target.value);snRenderCeo(main,rows);main.querySelector("[data-ceo-period]")?.focus();});
+}
+
 async function renderAdminPanel(panel){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
   if(!main||currentProfile?.role!=="admin")return;
   if(panel==="business-reviews"){await snRenderBusinessAdmin(main);return;}
   const adminId=currentUser?.id;
+  if(panel==="ceo"){
+    const rows=await snCeoLoadMissions();
+    if(main.isConnected&&currentUser?.id===adminId&&currentProfile?.role==="admin")snRenderCeo(main,rows);
+    return;
+  }
   const {profiles, missions, settings, boats, payoutsById, ports, heroSlides, destTiles, activities} = await loadAdminData();
   if(!main.isConnected||currentUser?.id!==adminId||currentProfile?.role!=="admin")return;
   adminProfilesCache = profiles;
@@ -432,6 +540,7 @@ async function renderAdminPanel(panel){
       <section class="sn-admin-triage" aria-label="${esc(saleText("À traiter","Needs attention","Por atender"))}"><h4>${esc(saleText("À traiter","Needs attention","Por atender"))}</h4>
         <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}" ${a.userFilter?'data-admin-user-filter="pending"':""}><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
       </section>
+      <button type="button" class="sn-ceo-shortcut" data-admin-panel="ceo"><span>${NAV_ICONS.ceo} <strong>${esc(saleText("Pilotage CEO","CEO dashboard","Panel CEO"))}</strong><small>${esc(saleText("Évolution mensuelle, commissions et virements","Monthly evolution, commissions and transfers","Evolución mensual, comisiones y transferencias"))}</small></span><span aria-hidden="true">→</span></button>
       <div class="priority-queue">
         <div class="priority-queue-head">${NAV_ICONS.disputes}${esc(t("dash.priorityQueueTitle"))}${priorityItems.length?`<span class="count-pill">${priorityItems.length}</span>`:""}</div>
         ${priorityItems.length ? priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}" ${it.type==="validation"?'data-admin-user-filter="pending"':""}><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join("") : `<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
