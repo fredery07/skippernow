@@ -103,9 +103,9 @@ function bindExcursionsForm(current){
   });
 }
 
-async function renderAdminDashboard(){
+async function renderAdminDashboard(initialPanel="overview"){
   const body = document.querySelector("#dashboardBody");
-  body.innerHTML = dashShell([
+  const navItems=[
     {id:"overview", label:t("dash.navOverview"), group:t("dash.groupActivity")},
     {id:"traffic", label:t("dash.navTraffic"), group:t("dash.groupActivity")},
     {id:"forms", label:t("dash.navForms"), group:t("dash.groupActivity")},
@@ -126,13 +126,15 @@ async function renderAdminDashboard(){
     {id:"hero", label:t("dash.navHero"), group:t("dash.groupContent")},
     {id:"destinations", label:t("dash.navDestinations"), group:t("dash.groupContent")},
     {id:"activities", label:t("dash.navActivities"), group:t("dash.groupContent")}
-  ], "overview");
+  ];
+  const panel=navItems.some(n=>n.id===initialPanel)?initialPanel:"overview";
+  body.innerHTML=dashShell(navItems,panel);
   bindDashNav(renderAdminPanel);
   bindAdminDashboardInteractions();
   const main=document.getElementById("dashMain"),refresh=document.getElementById("snAdminRefresh"),nav=[...body.querySelectorAll(".dash-side button")];
   nav.forEach(b=>b.disabled=true);if(refresh)refresh.disabled=true;
   main.innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
-  try{await renderAdminPanel("overview");}
+  try{await renderAdminPanel(panel);}
   catch(error){if(main.isConnected)main.innerHTML='<div class="empty-note" role="alert">'+esc(friendlyError(error))+'</div>';}
   finally{nav.forEach(b=>b.disabled=false);if(refresh)refresh.disabled=false;}
 }
@@ -271,6 +273,87 @@ function renderAdminFormsList(main, sessions, filter="all"){
     btn.addEventListener("click",apply); btn.addEventListener("keydown",e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();apply();}});
   });
 }
+
+// Read-only list tools: keep the original action cards and their handlers intact.
+// Search and pagination operate exclusively on the already-loaded admin records.
+let snAdminListOwner=null;
+const snAdminListStates=new Map();
+function snAdminListState(key,defaults={}){
+  const owner=currentUser?.id||null;
+  if(owner!==snAdminListOwner){snAdminListStates.clear();snAdminListOwner=owner;}
+  if(!snAdminListStates.has(key))snAdminListStates.set(key,{q:"",sort:"recent",page:1,...defaults});
+  return snAdminListStates.get(key);
+}
+function snAdminNormalize(value){
+  return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+}
+function snAdminTextMatch(query,fields){
+  const terms=snAdminNormalize(query).split(/\s+/).filter(Boolean);
+  const text=snAdminNormalize(fields.filter(v=>v!=null).join(" "));
+  return terms.every(term=>text.includes(term));
+}
+function snAdminPendingProfile(p){return ["skipper","provider"].includes(p.role)&&!p.verified&&!p.suspended;}
+function snAdminProfileFilters(){
+  const L=saleText;
+  return [
+    {key:"role",label:L("Rôle","Role","Rol"),options:[["",L("Tous les rôles","All roles","Todos los roles")],["client",L("Clients","Clients","Clientes")],["skipper",L("Skippers","Skippers","Patrones")],["provider",L("Prestataires","Providers","Profesionales")],["admin",L("Administrateurs","Administrators","Administradores")]],test:(p,v)=>p.role===v},
+    {key:"verification",label:L("Validation","Verification","Verificación"),options:[["",L("Tous les statuts","All statuses","Todos los estados")],["pending",L("Professionnels à valider","Professionals awaiting approval","Profesionales pendientes")],["verified",L("Vérifiés","Verified","Verificados")],["suspended",L("Suspendus","Suspended","Suspendidos")]],test:(p,v)=>v==="pending"?snAdminPendingProfile(p):v==="verified"?p.verified&&!p.suspended:!!p.suspended}
+  ];
+}
+function snAdminMissionFilters(){
+  const L=saleText;
+  return [
+    {key:"status",label:L("Statut de la mission","Mission status","Estado del servicio"),options:[["",L("Tous les statuts","All statuses","Todos los estados")],...["pending","quoted","accepted","rejected","in_progress","awaiting_validation","completed","cancelled"].map(v=>[v,t("status."+v)])],test:(m,v)=>(m.status||"pending")===v},
+    {key:"payment",label:L("Paiement","Payment","Pago"),options:[["",L("Tous les paiements","All payments","Todos los pagos")],...["unpaid","paid","payout_ready","transferred","refund_requested","refunded","refund_rejected"].map(v=>[v,t("paymentStatus."+v)])],test:(m,v)=>(m.payment_status||"unpaid")===v}
+  ];
+}
+function snAdminMissionFields(m,byId){
+  const c=byId[String(m.client_id)]||{},p=byId[String(m.provider_id||m.skipper_id)]||{};
+  return [m.id,m.port,m.boat_type,m.description,m.activity,c.full_name,c.contact_email,c.email,c.phone,p.full_name,p.contact_email,p.email,p.phone];
+}
+function snAdminList(main,{key,rows,render,fields,filters=[],placeholder,intro="",outro="",defaults={},empty}){
+  const L=saleText,state=snAdminListState(key,defaults),pageSize=20;
+  const filterHtml=filters.map(f=>`<label class="sn-admin-filter-field"><span>${esc(f.label)}</span><select data-list-filter="${esc(f.key)}">${f.options.map(([v,label])=>`<option value="${esc(v)}">${esc(label)}</option>`).join("")}</select></label>`).join("");
+  main.innerHTML=intro+`<section class="sn-admin-listtools" aria-label="${esc(L("Recherche et filtres","Search and filters","Búsqueda y filtros"))}">
+      <div class="sn-admin-filters">
+        <label class="sn-admin-filter-field sn-admin-filter-search"><span>${esc(L("Rechercher","Search","Buscar"))}</span><input type="search" data-list-search autocomplete="off" placeholder="${esc(placeholder)}"></label>
+        ${filterHtml}
+        <label class="sn-admin-filter-field"><span>${esc(L("Trier","Sort","Ordenar"))}</span><select data-list-sort><option value="recent">${esc(L("Plus récents","Newest first","Más recientes"))}</option><option value="old">${esc(L("Plus anciens","Oldest first","Más antiguos"))}</option></select></label>
+        <button type="button" class="sn-admin-clear" data-list-reset>${esc(L("Réinitialiser","Reset","Restablecer"))}</button>
+      </div>
+      <p class="sn-admin-listcount" data-list-count aria-live="polite"></p>
+    </section>
+    <div data-list-empty class="empty-note" hidden>${esc(empty||L("Aucun résultat pour ces filtres.","No matching results.","No hay resultados."))}</div>
+    <div class="sn-admin-listrows">${rows.map((r,i)=>`<div data-list-row="${i}">${render(r)}</div>`).join("")}</div>
+    <div class="sn-admin-pagination" data-list-pages hidden><button type="button" class="small-btn" data-list-prev>${esc(L("Précédent","Previous","Anterior"))}</button><span data-list-page></span><button type="button" class="small-btn" data-list-next>${esc(L("Suivant","Next","Siguiente"))}</button></div>`+outro;
+  const search=main.querySelector("[data-list-search]"),sort=main.querySelector("[data-list-sort]"),count=main.querySelector("[data-list-count]"),emptyBox=main.querySelector("[data-list-empty]");
+  const list=main.querySelector(".sn-admin-listrows"),nodes=[...list.children],pages=main.querySelector("[data-list-pages]"),prev=main.querySelector("[data-list-prev]"),next=main.querySelector("[data-list-next]"),pageLabel=main.querySelector("[data-list-page]");
+  const selects=[...main.querySelectorAll("[data-list-filter]")];
+  function syncControls(){search.value=state.q||"";sort.value=state.sort||"recent";selects.forEach(el=>{el.value=state[el.dataset.listFilter]||"";});}
+  function apply(){
+    const indexes=rows.map((r,i)=>({r,i})).filter(({r})=>snAdminTextMatch(state.q,fields(r))&&filters.every(f=>!state[f.key]||f.test(r,state[f.key])));
+    indexes.sort((a,b)=>{const aTime=Date.parse(a.r.created_at)||0,bTime=Date.parse(b.r.created_at)||0;return (state.sort==="old"?aTime-bTime:bTime-aTime)||a.i-b.i;});
+    const total=indexes.length,last=Math.max(1,Math.ceil(total/pageSize));state.page=Math.max(1,Math.min(last,state.page||1));
+    const offset=(state.page-1)*pageSize,visible=indexes.slice(offset,offset+pageSize);
+    nodes.forEach(el=>el.hidden=true);
+    visible.forEach(({i})=>{nodes[i].hidden=false;list.append(nodes[i]);});
+    emptyBox.hidden=total>0;
+    count.textContent=L(`${total} résultat(s) sur ${rows.length}`,`${total} of ${rows.length} results`,`${total} de ${rows.length} resultados`);
+    pages.hidden=last<=1;prev.disabled=state.page===1;next.disabled=state.page===last;
+    pageLabel.textContent=L(`Page ${state.page} sur ${last}`,`Page ${state.page} of ${last}`,`Página ${state.page} de ${last}`);
+  }
+  search.addEventListener("input",()=>{state.q=search.value;state.page=1;apply();});
+  sort.addEventListener("change",()=>{state.sort=sort.value;state.page=1;apply();});
+  selects.forEach(el=>el.addEventListener("change",()=>{state[el.dataset.listFilter]=el.value;state.page=1;apply();}));
+  main.querySelector("[data-list-reset]").addEventListener("click",()=>{state.q="";state.sort=defaults.sort||"recent";state.page=1;filters.forEach(f=>state[f.key]="");syncControls();apply();});
+  prev.addEventListener("click",()=>{state.page--;apply();search.focus();});next.addEventListener("click",()=>{state.page++;apply();search.focus();});
+  syncControls();apply();
+}
+function snAdminMissionList(main,rows,byId,key,finance=false,intro=""){
+  snAdminList(main,{key,rows,render:m=>adminMissionCard(m,byId,finance),fields:m=>snAdminMissionFields(m,byId),filters:snAdminMissionFilters(),placeholder:saleText("Nom, port, téléphone, référence…","Name, port, phone, reference…","Nombre, puerto, teléfono, referencia…"),intro});
+  bindAdminMissionActions(key);
+}
+
 function goToAdminPanel(panel){
   const btn=[...document.querySelectorAll(".dash-side [data-panel]")].find(b=>b.dataset.panel===panel);
   if(btn) btn.click();
@@ -287,6 +370,7 @@ function bindAdminDashboardInteractions(){
     if(e.type==="keydown") e.preventDefault();
     if(target.dataset.adminPanel){
       if(target.dataset.adminPanel==="forms") adminFormsInitialFilter=target.dataset.adminFormFilter||"all";
+      if(target.dataset.adminUserFilter){const s=snAdminListState("users");s.q="";s.role="";s.verification=target.dataset.adminUserFilter;s.page=1;}
       goToAdminPanel(target.dataset.adminPanel);
     }
     else if(target.dataset.openPath) window.open(target.dataset.openPath,"_blank","noopener");
@@ -302,10 +386,10 @@ function renderAdminDirectRequests(main, missions, byId, filter="pending"){
   const unanswered=rows.filter(m=>m.status==="pending");
   const shown=filter==="pending"?unanswered:rows;
   const age=m=>{const hours=Math.max(0,Math.floor((Date.now()-new Date(m.created_at).getTime())/3600000));return Number.isFinite(hours)?hours<24?`${hours} h`:`${Math.floor(hours/24)} j`:"—";};
-  main.innerHTML=`<div class="panel-head"><div><h3>Demandes adressées aux prestataires</h3><p class="muted">Suivez les réponses et relancez les professionnels en attente.</p></div></div>
-    <div class="kpi-grid"><button class="kpi ${filter==="pending"?"kpi--warn":""}" type="button" data-direct-filter="pending"><div class="kpi-top">Sans devis</div><strong>${unanswered.length}</strong></button><button class="kpi" type="button" data-direct-filter="all"><div class="kpi-top">Toutes les demandes</div><strong>${rows.length}</strong></button></div>
-    <div class="request-list">${shown.length?shown.map(m=>{const client=byId[String(m.client_id)]||{},pro=byId[String(m.provider_id||m.skipper_id)]||{};const email=pro.contact_email||pro.email||"";const subject=`Relance SkipperNow — demande ${m.port||"nautique"}`;const message=`Bonjour ${pro.full_name||""}, une demande client du ${new Date(m.created_at).toLocaleDateString("fr-FR")} attend votre devis sur SkipperNow. Pouvez-vous la consulter depuis votre espace prestataire ? Merci, Fredery`;const href=email?`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`:"";return `<article class="request-card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>${esc(m.boat_type||"Prestation nautique")} · ${esc(m.port||"—")}</strong><div class="muted">Client : ${esc(client.full_name||"—")} · Prestataire : ${esc(pro.full_name||"—")}</div><div class="muted">Créée le ${esc(adminDate(m.created_at))} · Il y a ${esc(age(m))}</div></div><span class="status-pill ${statusPillClass(m.status)}">${esc(t("status."+(m.status||"pending")))}</span></div><p>${esc(m.description||"")}</p><div class="request-actions"><button class="small-btn" type="button" data-admin-detail="mission" data-admin-id="${esc(m.id)}">Voir la demande</button>${m.status==="pending"&&href?`<a class="small-btn fill" href="${esc(href)}">Relancer par e-mail</a>`:""}${m.status==="pending"&&pro.phone?`<a class="small-btn" href="tel:${esc(pro.phone)}">Appeler</a>`:""}${m.status==="pending"&&!href&&!pro.phone?'<span class="muted">Coordonnées à compléter sur le profil prestataire.</span>':""}</div></article>`;}).join(""):'<div class="empty-note">Aucune demande dans cette catégorie.</div>'}</div>`;
-  main.querySelectorAll("[data-direct-filter]").forEach(btn=>btn.addEventListener("click",()=>renderAdminDirectRequests(main,missions,byId,btn.dataset.directFilter)));
+  const intro=`<div class="panel-head"><div><h3>Demandes adressées aux prestataires</h3><p class="muted">Suivez les réponses et relancez les professionnels en attente.</p></div></div>
+    <div class="kpi-grid"><button class="kpi ${filter==="pending"?"kpi--warn":""}" type="button" data-direct-filter="pending"><div class="kpi-top">Sans devis</div><strong>${unanswered.length}</strong></button><button class="kpi" type="button" data-direct-filter="all"><div class="kpi-top">Toutes les demandes</div><strong>${rows.length}</strong></button></div>`;
+  snAdminList(main,{key:"directRequests",rows:shown,render:m=>{const client=byId[String(m.client_id)]||{},pro=byId[String(m.provider_id||m.skipper_id)]||{};const email=pro.contact_email||pro.email||"";const subject=`Relance SkipperNow — demande ${m.port||"nautique"}`;const message=`Bonjour ${pro.full_name||""}, une demande client du ${new Date(m.created_at).toLocaleDateString("fr-FR")} attend votre devis sur SkipperNow. Pouvez-vous la consulter depuis votre espace prestataire ? Merci, Fredery`;const href=email?`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`:"";return `<article class="request-card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><strong>${esc(m.boat_type||"Prestation nautique")} · ${esc(m.port||"—")}</strong><div class="muted">Client : ${esc(client.full_name||"—")} · Prestataire : ${esc(pro.full_name||"—")}</div><div class="muted">Créée le ${esc(adminDate(m.created_at))} · Il y a ${esc(age(m))}</div></div><span class="status-pill ${statusPillClass(m.status)}">${esc(t("status."+(m.status||"pending")))}</span></div><p>${esc(m.description||"")}</p><div class="request-actions"><button class="small-btn" type="button" data-admin-detail="mission" data-admin-id="${esc(m.id)}">Voir la demande</button>${m.status==="pending"&&href?`<a class="small-btn fill" href="${esc(href)}">Relancer par e-mail</a>`:""}${m.status==="pending"&&pro.phone?`<a class="small-btn" href="tel:${esc(pro.phone)}">Appeler</a>`:""}${m.status==="pending"&&!href&&!pro.phone?'<span class="muted">Coordonnées à compléter sur le profil prestataire.</span>':""}</div></article>`;},fields:m=>snAdminMissionFields(m,byId),placeholder:saleText("Client, prestataire, port, téléphone…","Client, provider, port, phone…","Cliente, profesional, puerto, teléfono…"),defaults:{sort:filter==="pending"?"old":"recent"},intro});
+  main.querySelectorAll("[data-direct-filter]").forEach(btn=>btn.addEventListener("click",()=>{const state=snAdminListState("directRequests");state.page=1;state.sort=btn.dataset.directFilter==="pending"?"old":"recent";renderAdminDirectRequests(main,missions,byId,btn.dataset.directFilter);}));
 }
 
 async function renderAdminPanel(panel){
@@ -319,7 +403,7 @@ async function renderAdminPanel(panel){
   adminProfilesCache = profiles;
   const byId = profilesById(profiles);
   adminMissionsCache = missions;
-  const pending = profiles.filter(p => ["skipper","provider"].includes(p.role) && !p.verified);
+  const pending = profiles.filter(snAdminPendingProfile);
   const activeMissions = missions.filter(m => !["cancelled","completed"].includes(m.status));
   const heldFunds = missions.filter(m => ["paid","payout_ready"].includes(m.payment_status)).reduce((s,m)=>s+Number(m.amount_cents||0),0);
   const toPayout = missions.filter(m => m.payment_status === "payout_ready");
@@ -340,17 +424,17 @@ async function renderAdminPanel(panel){
     if(!main.isConnected||currentUser?.id!==adminId)return;
     const actions=[
       {panel:"directRequests",label:saleText("Demandes sans devis","Requests awaiting quotes","Solicitudes sin presupuesto"),count:missions.filter(m=>m.client_id&&(m.provider_id||m.skipper_id)&&m.status==="pending").length,kind:"warn",icon:NAV_ICONS.requests},
-      {panel:"users",label:saleText("Profils à valider","Profiles to verify","Perfiles por validar"),count:pending.length,kind:"warn",icon:NAV_ICONS.users},
+      {panel:"users",userFilter:"pending",label:saleText("Profils à valider","Profiles to verify","Perfiles por validar"),count:pending.length,kind:"warn",icon:NAV_ICONS.users},
       {panel:"payouts",label:saleText("Virements à traiter","Payouts to process","Transferencias pendientes"),count:toPayout.length,kind:"warn",icon:NAV_ICONS.payouts},
       {panel:"disputes",label:saleText("Litiges ouverts","Open disputes","Disputas abiertas"),count:openDisputes,kind:"danger",icon:NAV_ICONS.disputes}
     ];
     main.innerHTML = `
       <section class="sn-admin-triage" aria-label="${esc(saleText("À traiter","Needs attention","Por atender"))}"><h4>${esc(saleText("À traiter","Needs attention","Por atender"))}</h4>
-        <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}"><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
+        <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}" ${a.userFilter?'data-admin-user-filter="pending"':""}><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
       </section>
       <div class="priority-queue">
         <div class="priority-queue-head">${NAV_ICONS.disputes}${esc(t("dash.priorityQueueTitle"))}${priorityItems.length?`<span class="count-pill">${priorityItems.length}</span>`:""}</div>
-        ${priorityItems.length ? priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}"><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join("") : `<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
+        ${priorityItems.length ? priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}" ${it.type==="validation"?'data-admin-user-filter="pending"':""}><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join("") : `<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
       </div>
       <div class="kpi-grid">
         <div class="kpi kpi--good" tabindex="0" role="button" data-admin-panel="missions"><div class="kpi-top"><span>${esc(saleText("Prestations terminées depuis la création","Completed jobs since launch","Servicios terminados desde el inicio"))}</span><span class="kpi-icon">${NAV_ICONS.missions}</span></div><strong>${completedTotal}</strong><div class="kpi-trend">${esc(saleText("Toutes dates confondues","All-time total","Total histórico"))}</div></div>
@@ -421,20 +505,17 @@ async function renderAdminPanel(panel){
   }else if(panel === "directRequests"){
     renderAdminDirectRequests(main, missions, byId);
   }else if(panel === "missions"){
-    main.innerHTML = missions.length ? missions.map(m=>adminMissionCard(m, byId)).join("") : `<div class="empty-note">${esc(t("dash.noMissions"))}</div>`;
-    bindAdminMissionActions("missions");
+    snAdminMissionList(main,missions,byId,"missions");
   }else if(panel === "messages"){
     await renderMessagesPanel("both");
   }else if(panel === "payments"){
     const rows = missions.filter(m => ["paid","transferred","payout_ready","refund_requested","refunded","refund_rejected"].includes(m.payment_status));
-    main.innerHTML = `<div class="note-box">${esc(t("dash.paymentsNote"))}</div>` + (rows.length ? rows.map(m=>adminMissionCard(m, byId, true)).join("") : `<div class="empty-note">${esc(t("dash.noMissions"))}</div>`);
-    bindAdminMissionActions("payments");
+    snAdminMissionList(main,rows,byId,"payments",true,`<div class="note-box">${esc(t("dash.paymentsNote"))}</div>`);
   }else if(panel === "payouts"){
     await renderServicePayoutAdmin(main, missions, byId);
   }else if(panel === "refunds"){
     const rows = missions.filter(m => ["refund_requested","refunded","refund_rejected"].includes(m.payment_status));
-    main.innerHTML = rows.length ? rows.map(m=>adminMissionCard(m, byId, true)).join("") : `<div class="empty-note">${esc(t("dash.noRefunds"))}</div>`;
-    bindAdminMissionActions("refunds");
+    snAdminMissionList(main,rows,byId,"refunds",true);
   }else if(panel === "disputes"){
     const rows = missions.filter(m => m.dispute_status === "open");
     const closedRows = missions.filter(m => m.dispute_status === "resolved");
@@ -480,14 +561,8 @@ async function renderAdminPanel(panel){
     });
   }else if(panel === "users"){
      const defaultCommission = Number(settings?.first_commission_percent ?? 15);
-     main.innerHTML = `<input id="userSearch" type="text" placeholder="Rechercher par nom ou email..." style="width:100%;padding:10px;margin-bottom:12px;border:1px solid var(--line);border-radius:8px;font-size:15px">` + (profiles.length ? `<div id="userCardsList">${profiles.map(p=>adminUserCard(p, missions, defaultCommission)).join("")}</div>` : `<div class="empty-note">Aucun utilisateur</div>`);
-document.querySelector("#userSearch").addEventListener("input", (e)=>{
-  const q = e.target.value.trim().toLowerCase();
-  const filtered = profiles.filter(p => (p.full_name||"").toLowerCase().includes(q) || (p.contact_email||p.email||"").toLowerCase().includes(q));
-  document.querySelector("#userCardsList").innerHTML = filtered.length ? filtered.map(p=>adminUserCard(p, missions, defaultCommission)).join("") : `<div class="empty-note">Aucun résultat</div>`;
-  bindProfileActions();
-});
-    bindProfileActions();
+     snAdminList(main,{key:"users",rows:profiles,render:p=>adminUserCard(p,missions,defaultCommission),fields:p=>[p.id,p.full_name,p.contact_email,p.email,p.phone,p.home_port,p.role,p.provider_activity],filters:snAdminProfileFilters(),placeholder:saleText("Nom, e-mail, téléphone ou port…","Name, email, phone or port…","Nombre, correo, teléfono o puerto…")});
+     bindProfileActions();
   }else if(panel === "boats"){
     const [{data:managedOwners},{data:saleInquiries}] = await Promise.all([
       db.from("boat_managed_owners").select("*"),
@@ -496,10 +571,11 @@ document.querySelector("#userSearch").addEventListener("input", (e)=>{
     const managedByBoat=Object.fromEntries((managedOwners||[]).map(row=>[String(row.boat_id),row]));
     const ownerFilter = adminBoatsFilterOwnerId ? boats.filter(b=>String(b.client_id)===String(adminBoatsFilterOwnerId)) : boats;
     const ownerName = adminBoatsFilterOwnerId ? (byId[String(adminBoatsFilterOwnerId)]?.full_name || "—") : "";
-    main.innerHTML = adminManagedBoatFormHtml()
-      + (adminBoatsFilterOwnerId ? `<div class="note-box">${esc(t("dash.boatsOf"))} <strong>${esc(ownerName)}</strong> — <a href="#" id="clearBoatsFilter">${esc(t("dash.clearFilter"))}</a></div>` : "")
-      + (ownerFilter.length ? ownerFilter.map(b=>adminBoatCard(b, byId, managedByBoat[String(b.id)])).join("") : `<div class="empty-note">—</div>`)
-      + adminManagedInquiriesHtml(saleInquiries||[], boats);
+    const boatIntro=`<details class="sn-admin-managed"><summary>${esc(saleText("Publier une annonce pour un propriétaire","Publish a listing for an owner","Publicar un anuncio para un propietario"))}</summary>${adminManagedBoatFormHtml()}</details>`+
+      (adminBoatsFilterOwnerId?`<div class="note-box">${esc(t("dash.boatsOf"))} <strong>${esc(ownerName)}</strong> — <a href="#" id="clearBoatsFilter">${esc(t("dash.clearFilter"))}</a></div>`:"");
+    snAdminList(main,{key:"boats",rows:ownerFilter,render:b=>adminBoatCard(b,byId,managedByBoat[String(b.id)]),fields:b=>{const o=byId[String(b.client_id)]||{},m=managedByBoat[String(b.id)]||{};return [b.id,b.name,b.model,b.brand,b.home_port,b.boat_type,o.full_name,o.contact_email,o.email,m.owner_name,m.owner_email,m.owner_phone];},
+      filters:[{key:"verified",label:saleText("Validation","Verification","Verificación"),options:[["",saleText("Toutes les annonces","All listings","Todos los anuncios")],["yes",saleText("Vérifiées","Verified","Verificadas")],["no",saleText("À valider","Awaiting approval","Pendientes")]],test:(b,v)=>v==="yes"?!!b.verified:!b.verified}],
+      placeholder:saleText("Bateau, modèle, propriétaire ou port…","Boat, model, owner or port…","Barco, modelo, propietario o puerto…"),intro:boatIntro,outro:adminManagedInquiriesHtml(saleInquiries||[],boats)});
     const clearBtn = document.querySelector("#clearBoatsFilter");
     if(clearBtn) clearBtn.addEventListener("click", (e)=>{ e.preventDefault(); adminBoatsFilterOwnerId = null; renderAdminPanel("boats"); });
     bindAdminBoatActions();

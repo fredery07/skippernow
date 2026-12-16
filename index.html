@@ -478,6 +478,28 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 }
 @media(max-width:360px){#dashboardModal .sn-admin-logout svg{display:none}#dashboardModal .sn-admin-triage-grid{gap:6px}#dashboardModal .sn-admin-task strong{font-size:21px}}
 </style>
+<style id="sn-admin-listtools-20261216">
+#dashboardModal .sn-admin-listtools{padding:14px 14px 10px;margin-bottom:14px;border:1px solid #dce7eb;border-radius:13px;background:#f7fafb}
+#dashboardModal .sn-admin-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+#dashboardModal .sn-admin-filter-field{display:flex;flex-direction:column;gap:6px;min-width:140px;flex:1}
+#dashboardModal .sn-admin-filter-search{flex:2;min-width:min(100%,210px)}
+#dashboardModal .sn-admin-filter-field span{font-size:13px;font-weight:700;color:#254655}
+#dashboardModal .sn-admin-filter-field input,#dashboardModal .sn-admin-filter-field select{font:inherit;font-size:14px;width:100%;min-width:0;min-height:44px;background:white;color:#163b4b;border:1px solid #c6d9df;border-radius:9px;padding:8px 10px;box-sizing:border-box}
+#dashboardModal .sn-admin-clear{min-height:44px;background:#fff;border:1px solid #c6d9df;border-radius:9px;padding:8px 12px;color:#155364;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#dashboardModal .sn-admin-clear:hover{background:#e8f4f4}
+#dashboardModal .sn-admin-filter-field input:focus-visible,#dashboardModal .sn-admin-filter-field select:focus-visible,#dashboardModal .sn-admin-clear:focus-visible{outline:2px solid #087c80;outline-offset:2px}
+#dashboardModal .sn-admin-listcount{font-size:13px;margin:12px 0 0;color:#526773;font-weight:650}
+#dashboardModal .sn-admin-listrows{display:grid;gap:10px}
+#dashboardModal .sn-admin-listrows>[data-list-row][hidden],#dashboardModal [data-list-empty][hidden],#dashboardModal .sn-admin-pagination[hidden]{display:none!important}
+#dashboardModal .sn-admin-listrows .request-card{margin:0}
+#dashboardModal .sn-admin-pagination{display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0;font-size:13px;font-weight:650;color:#355967}
+#dashboardModal .sn-admin-pagination button{min-height:44px}
+#dashboardModal .sn-admin-pagination button:disabled{opacity:.45;cursor:default}
+#dashboardModal .sn-admin-managed{margin:0 0 16px;border:1px solid #c6d9df;background:#f7fafb;border-radius:13px;padding:0 13px}
+#dashboardModal .sn-admin-managed summary{cursor:pointer;min-height:44px;padding:13px 0;line-height:1.35;font-weight:750;color:#155364}
+#dashboardModal .sn-admin-managed[open] summary{margin-bottom:8px}
+@media(max-width:600px){#dashboardModal .sn-admin-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#dashboardModal .sn-admin-filter-search{grid-column:1/-1}#dashboardModal .sn-admin-filter-field{min-width:0}#dashboardModal .sn-admin-filter-field input,#dashboardModal .sn-admin-filter-field select{font-size:16px}#dashboardModal .sn-admin-listtools{padding:10px}#dashboardModal .sn-admin-pagination{gap:7px;flex-wrap:wrap}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1387,10 +1409,10 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261216-admin-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261216-admin-v2" defer></script>
-<script src="/main-parts/part-08.js?v=20261030-repair-v1" defer></script>
+<script src="/main-parts/part-07.js?v=20261216-admin-filters-v1" defer></script>
+<script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>
 

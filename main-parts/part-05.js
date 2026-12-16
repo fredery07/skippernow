@@ -647,8 +647,9 @@ async function openDashboard(initialPanel){
   const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
   modal.classList.toggle("sn-admin-mode",role==="admin");top.hidden=role!=="admin";
   if(role==="admin"){
+    const panel=typeof initialPanel==="string"?initialPanel:(modal.classList.contains("open")?modal.querySelector(".dash-side button.active")?.dataset.panel:"overview");
     document.getElementById("dashboardBody").innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
-    openModal("dashboardModal");await renderAdminDashboard();
+    openModal("dashboardModal");await renderAdminDashboard(panel);
   }else{await renderUnifiedDashboard(typeof initialPanel === "string" ? initialPanel : "activities");openModal("dashboardModal");}
 }
 
@@ -756,6 +757,7 @@ async function logout(){
     currentUser=null;currentProfile=null;closeModal("dashboardModal");
     document.getElementById("adminDetailBackdrop")?.remove();
     document.getElementById("dashboardBody").replaceChildren();
+    if(typeof snAdminListStates!=="undefined")snAdminListStates.clear();
     document.getElementById("dashboardModal").classList.remove("sn-admin-mode");if(top)top.hidden=true;refreshAccountButton();
   }catch(error){alert(saleText("Déconnexion impossible. Réessayez.","Unable to sign out. Please try again.","No se pudo cerrar sesión."));}
   finally{snLogoutBusy=false;if(top)top.disabled=false;}

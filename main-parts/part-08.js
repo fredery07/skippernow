@@ -482,7 +482,7 @@ function bindAdminMissionActions(panel){
   }));
 }
 function adminUserCard(p, missions, defaultCommission){
-  const missionCount = missions.filter(m => String(m.client_id)===String(p.id) || String(m.skipper_id)===String(p.id)).length;
+  const missionCount = missions.filter(m => [m.client_id,m.skipper_id,m.provider_id].some(id=>id!=null&&String(id)===String(p.id))).length;
   const isProfessional = ["skipper","provider"].includes(p.role);
   return `<article class="request-card" tabindex="0" role="button" data-admin-detail="user" data-admin-id="${esc(p.id)}">
     <div class="request-top">
