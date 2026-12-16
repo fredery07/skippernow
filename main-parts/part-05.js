@@ -712,7 +712,7 @@ function dashShell(navItems, activePanel){
   let lastGroup = null, rows = "";
   navItems.forEach(n=>{
     if(n.group && n.group !== lastGroup){ rows += `<div class="dash-side-group">${esc(n.group)}</div>`; lastGroup = n.group; }
-    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||(unified?snAccountIcon(({activities:"home","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
+    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||(unified?snAccountIcon(({activities:"home",agency:"briefcase","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
   });
   return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell${admin?" sn-admin-shell":unified?" sn-unified-shell":""}">
     ${admin||unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(admin?snLabel("Menu administrateur","Admin menu","Menú administrador"):snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
@@ -778,7 +778,7 @@ const ownerLabel=(fr,en,es)=>saleText(fr,en,es);
    Professional roles and verification remain enforced by the existing database/backend. */
 let snUnifiedState = null;
 const snLabel=(fr,en,es)=>saleText(fr,en,es);
-function snUnifiedNav({professional,provider,rental}){
+function snUnifiedNav({professional,provider,rental,agency}){
   const n=[
     {id:"activities",label:snLabel("Vue d’ensemble","Overview","Resumen"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")},
     {id:"requests",label:snLabel("Mes réservations","My bookings","Mis reservas"),group:snLabel("RÉSERVER","BOOK","RESERVAR")},
@@ -794,6 +794,7 @@ function snUnifiedNav({professional,provider,rental}){
       {id:"owner-calendar",label:snLabel("Planning des bateaux","Boat schedule","Agenda de barcos")},
       {id:"owner-revenue",label:snLabel("Revenus de location","Rental income","Ingresos de alquiler")});
   }
+  if(agency)n.push({id:"agency",label:snLabel("Dashboard agence","Agency dashboard","Panel de agencia"),group:snLabel("ESPACE AGENCE","AGENCY WORKSPACE","ESPACIO AGENCIA")});
   if(professional){
     n.push({id:"pro-requests",label:snLabel("Demandes professionnelles","Professional requests","Solicitudes profesionales"),group:snLabel("MON ACTIVITÉ PRO","MY PROFESSIONAL ACTIVITY","MI ACTIVIDAD PROFESIONAL")},
       {id:"payments",label:snLabel("Paiements reçus","Received payments","Pagos recibidos")});
@@ -808,7 +809,7 @@ async function renderUnifiedDashboard(initialPanel="activities"){
   if(!currentUser || !currentProfile || currentProfile.role==="admin")return;
   const id=currentUser.id, p=currentProfile;
   const professional=["skipper","provider"].includes(p.role);
-  const ownBoats=await db.from("boats").select("id").eq("client_id",id).in("listing_type",["rental","both"]).limit(1);
+  const [ownBoats,agencyCtx]=await Promise.all([db.from("boats").select("id").eq("client_id",id).in("listing_type",["rental","both"]).limit(1),window.snAgencyDashboard?.context().catch(()=>({}))||Promise.resolve({})]);
   // Preserve former owners' booking history even when they no longer list a boat.
   const history=professional ? {data:[]} : await db.from("missions").select("id").eq("skipper_id",id).limit(1);
   if(currentUser?.id!==id)return;
@@ -816,7 +817,7 @@ async function renderUnifiedDashboard(initialPanel="activities"){
   const legacy=metadata.account_type==="owner" || Boolean(metadata.home_port && metadata.role==="client") || p.provider_activity==="boat_rental_pro";
   const forced=Boolean(ownBoats.data?.length||history.data?.length);
   const rental=forced||metadata.sn_rental_workspace===true||(metadata.sn_rental_workspace!==false&&legacy);
-  snUnifiedState={id,professional,provider:p.role==="provider",rental,forced,loadError:ownBoats.error||history.error};
+  snUnifiedState={id,professional,provider:p.role==="provider",rental,forced,agency:Boolean(agencyCtx?.owner_id||ownBoats.data?.length),agencyEligible:Boolean(ownBoats.data?.length),loadError:ownBoats.error||history.error};
   const nav=snUnifiedNav(snUnifiedState);
   const panel=nav.some(x=>x.id===initialPanel)?initialPanel:"activities";
   document.querySelector("#dashRole").textContent=snLabel("COMPTE SKIPPERNOW","SKIPPERNOW ACCOUNT","CUENTA SKIPPERNOW");
@@ -834,6 +835,8 @@ async function renderUnifiedPanel(panel){
     const h=document.createElement("h3");h.id="dashPanelHeading";h.className="dash-panel-heading";main.before(h);
   }
   refreshDashboardIdentity(panel);
+  const logoutTop=document.getElementById("dashLogoutTop");if(logoutTop)logoutTop.hidden=panel!=="agency";
+  if(panel==="agency")return window.snAgencyDashboard?.render(main,snUnifiedState.agencyEligible);
   if(panel==="business-verification")return snRenderBusinessVerification(main);
   if(panel==="activities")return renderUnifiedActivities(main);
   if(panel==="requests")return renderClientPanel("requests",true);

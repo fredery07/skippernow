@@ -544,6 +544,26 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 #dashboardModal .sn-market-table th:first-child{min-width:130px;text-align:left}#dashboardModal .sn-market-table .sn-ceo-track{margin-top:6px;max-width:145px;height:7px}
 @media(max-width:620px){#dashboardModal .sn-monitor-row{flex-wrap:wrap}#dashboardModal .sn-monitor-row>div:first-of-type{flex:1 1 65%}#dashboardModal .sn-monitor-summary{flex-wrap:wrap}#dashboardModal .sn-commercial-row .sn-ceo-actions{width:100%;justify-content:flex-start}}
 </style>
+<style id="sn-agency-dashboard-v3">
+#dashboardModal .sn-ag-dashboard{display:grid;gap:14px;color:#183744;min-width:0}
+#dashboardModal .sn-ag-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid #cfe2e7;border-radius:14px;background:#edf6f8}
+#dashboardModal .sn-ag-header h2{margin:0;color:#15394a;font-size:23px;overflow-wrap:anywhere}#dashboardModal .sn-ag-header p{margin:6px 0 0;font-size:13px;color:#476978}
+#dashboardModal .sn-ag-nav{display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid #d5e4e9;padding:0 0 11px}
+#dashboardModal .sn-ag-nav button{min-height:42px;border:1px solid #d2e3e7;border-radius:9px;padding:8px 13px;background:#fff;color:#365665;font-size:13px;font-weight:700;cursor:pointer}#dashboardModal .sn-ag-nav button.active{background:#17677c;color:#fff;border-color:#17677c}
+#dashboardModal .sn-ag-content{display:grid;gap:13px;min-width:0}#dashboardModal .sn-ag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#dashboardModal .sn-ag-kpi{display:grid;gap:7px;text-align:left;align-content:start;border:1px solid #d5e4e9;border-radius:12px;padding:14px;background:white;color:#183744;min-width:0}#dashboardModal button.sn-ag-kpi{cursor:pointer}#dashboardModal button.sn-ag-kpi:hover{border-color:#70aebb;background:#f4fafb}
+#dashboardModal .sn-ag-kpi span{font-size:13px;color:#416472;font-weight:700}#dashboardModal .sn-ag-kpi strong{font-size:clamp(20px,2.4vw,27px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#173c4b}#dashboardModal .sn-ag-kpi small{font-size:11px;color:#526773}
+#dashboardModal .sn-ag-section{padding:14px;border:1px solid #d5e4e9;border-radius:13px;background:#fff;min-width:0}#dashboardModal .sn-ag-section h3{margin:0 0 8px;color:#173c4b;font-size:16px}
+#dashboardModal .sn-ag-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}#dashboardModal .sn-ag-tools label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#416472;min-width:0;flex:1}
+#dashboardModal .sn-ag-tools select,#dashboardModal .sn-ag-tools input{max-width:100%;min-height:40px;padding:8px;border:1px solid #c9dce2;border-radius:8px;background:#fff;font-size:14px;color:#163846}#dashboardModal .sn-ag-tools button{min-height:40px}
+#dashboardModal .sn-ag-scroll{overflow:auto;max-width:100%;border:1px solid #d5e4e9;border-radius:10px}#dashboardModal .sn-ag-calendar,#dashboardModal .sn-ag-table{border-collapse:collapse;width:100%;font-size:12px;background:white}
+#dashboardModal .sn-ag-calendar th,#dashboardModal .sn-ag-table th,#dashboardModal .sn-ag-table td{padding:10px;border-bottom:1px solid #e1ecef;text-align:left;white-space:nowrap}#dashboardModal .sn-ag-calendar thead th,#dashboardModal .sn-ag-table thead th{background:#edf6f8;color:#365665}
+#dashboardModal .sn-ag-calendar th:first-child{position:sticky;left:0;background:#f8fbfc;z-index:1;min-width:130px;box-shadow:2px 0 2px #e3ecef}#dashboardModal .sn-ag-calendar td{min-width:46px}
+#dashboardModal .sn-ag-legend{font-size:12px;color:#526773;margin:0 0 10px}
+#dashboardModal .sn-ag-chart-row{display:grid;grid-template-columns:65px minmax(0,1fr);gap:10px;padding:7px 0;align-items:center;font-size:12px}#dashboardModal .sn-ag-chart-row>div{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:4px 8px;align-items:center}#dashboardModal .sn-ag-chart-row small{text-align:right;font-variant-numeric:tabular-nums}#dashboardModal .sn-ag-track{height:10px;background:#eef4f6;border-radius:4px;overflow:hidden}#dashboardModal .sn-ag-track i{height:100%;display:block;background:#237f9a;border-radius:4px}#dashboardModal .sn-ag-track.green i{background:#259779}
+@media(min-width:1050px){#dashboardModal .sn-ag-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#dashboardModal .sn-ag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardModal .sn-ag-header,#dashboardModal .sn-ag-section{padding:11px}#dashboardModal .sn-ag-tools label{flex:1 1 43%}#dashboardModal .sn-ag-kpi{padding:10px}#dashboardModal .sn-ag-nav button{padding:7px 9px}#dashboardModal .sn-ag-chart-row>div{grid-template-columns:minmax(0,1fr) 73px}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1453,7 +1473,7 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261216-admin-monitor-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-agency-v3" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261216-admin-monitor-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
@@ -1461,6 +1481,7 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>
 
 <script src="/home-choice-router.js?v=20261216-search-v1" defer></script>
+<script src="/agency-dashboard-v1.js?v=20261216-agency-v3" defer></script>
 <script src="/owner-calendar.js?v=20261214-fleet-overview-v2" defer></script>
 <script src="/service-flow.js?v=20261214-refined-home-v4" defer></script>
 <script src="/provider-dashboard-v2.js?v=20261213-compte-unique-v1" defer></script>
