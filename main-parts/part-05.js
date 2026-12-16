@@ -654,6 +654,10 @@ async function openDashboard(initialPanel){
 }
 
 const NAV_ICONS = {
+  alerts:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+  market:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18M8 16v-5m5 5V7m5 9V4"/></svg>',
+  commercial:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3M16 5a3 3 0 0 1 0 6m2 2a4 4 0 0 1 3 4v3"/></svg>',
+  rentalFinance:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M4 13h16l-3 5H7l-3-5M8 10l4-7 4 7M3 21h18"/></svg>',
   ceo:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 4 2 5-7M15 6h5v5"/></svg>',
   overview:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M8 19V9m4 10V5m4 14v-7"/></svg>',
   missions:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v5m0 13v-5M4.2 6.2l3.5 3.5m8.6 8.6l3.5 3.5M2 12h5m10 0h5M4.2 17.8l3.5-3.5m8.6-8.6l3.5-3.5"/></svg>',

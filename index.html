@@ -534,6 +534,16 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 @media(max-width:800px){#dashboardModal .sn-ceo-grid3{grid-template-columns:1fr}#dashboardModal .sn-ceo-section{padding:12px}#dashboardModal .sn-ceo-kpi{padding:11px}#dashboardModal .sn-ceo-month{grid-template-columns:62px minmax(0,1fr)}}
 @media(max-width:440px){#dashboardModal .sn-ceo-heading{flex-wrap:wrap}#dashboardModal .sn-ceo-grid:not(.sn-ceo-grid3){grid-template-columns:1fr 1fr}#dashboardModal .sn-ceo-kpi strong{font-size:19px}#dashboardModal .sn-ceo-pair>div{gap:4px;grid-template-columns:minmax(0,1fr) minmax(72px,auto)}#dashboardModal .sn-ceo-pair span{font-size:11px}}
 </style>
+<style id="sn-monitor-style">
+#dashboardModal .sn-monitor-summary{display:flex;gap:12px;align-items:center;margin-bottom:15px;border:1px solid #cfe2e7;border-radius:12px;background:#edf6f8;padding:15px;color:#214b5b}
+#dashboardModal .sn-monitor-summary>div{flex:1;min-width:0}#dashboardModal .sn-monitor-summary h3{margin:0;font-size:19px}#dashboardModal .sn-monitor-summary p{margin:5px 0 0;font-size:12px;color:#476978}#dashboardModal .sn-monitor-summary>strong{font-size:29px;font-variant-numeric:tabular-nums}#dashboardModal .sn-monitor-summary>span{font-size:12px;color:#8e4e14;font-weight:700}
+#dashboardModal .sn-monitor-row{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #d5e4e9;border-radius:12px;background:#fff;min-width:0}
+#dashboardModal .sn-monitor-row>div:first-of-type{flex:1;min-width:0}#dashboardModal .sn-monitor-row strong,#dashboardModal .sn-monitor-row small{display:block;overflow-wrap:anywhere}#dashboardModal .sn-monitor-row strong{color:#193d4a;font-size:14px}#dashboardModal .sn-monitor-row small{color:#526773;font-size:12px;margin-top:4px}#dashboardModal .sn-monitor-row .small-btn{min-height:40px;flex-shrink:0}
+#dashboardModal .sn-monitor-dot{height:10px;width:10px;flex:0 0 10px;border-radius:50%;background:#cba04f}#dashboardModal .sn-monitor-dot.p0{background:#bc4640}#dashboardModal .sn-monitor-dot.p2{background:#3290a6}
+#dashboardModal .sn-commercial-stats{display:grid;gap:3px;color:#416472;font-size:12px;white-space:nowrap}#dashboardModal .sn-commercial-row .sn-ceo-actions{margin-top:0;justify-content:flex-end}
+#dashboardModal .sn-market-table th:first-child{min-width:130px;text-align:left}#dashboardModal .sn-market-table .sn-ceo-track{margin-top:6px;max-width:145px;height:7px}
+@media(max-width:620px){#dashboardModal .sn-monitor-row{flex-wrap:wrap}#dashboardModal .sn-monitor-row>div:first-of-type{flex:1 1 65%}#dashboardModal .sn-monitor-summary{flex-wrap:wrap}#dashboardModal .sn-commercial-row .sn-ceo-actions{width:100%;justify-content:flex-start}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1443,9 +1453,9 @@ body#sn-premium{--sn-navy:#0e2f44;--sn-teal:#087c80;--sn-muted:#45606e;--sn-line
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261216-search-v1" defer></script>
 <script src="/business-verification.js?v=20261215-v5" defer></script>
-<script src="/main-parts/part-05.js?v=20261216-ceo-v1" defer></script>
+<script src="/main-parts/part-05.js?v=20261216-admin-monitor-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261216-ceo-v1" defer></script>
+<script src="/main-parts/part-07.js?v=20261216-admin-monitor-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>

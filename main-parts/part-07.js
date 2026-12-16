@@ -108,12 +108,16 @@ async function renderAdminDashboard(initialPanel="overview"){
   const navItems=[
     {id:"overview", label:t("dash.navOverview"), group:t("dash.groupActivity")},
     {id:"ceo", label:saleText("Pilotage CEO","CEO dashboard","Panel CEO"), group:t("dash.groupActivity")},
+    {id:"alerts", label:saleText("Centre d’alertes","Alert centre","Centro de alertas"), group:t("dash.groupActivity")},
+    {id:"market", label:saleText("Statistiques commerciales","Commercial analytics","Estadísticas comerciales"), group:t("dash.groupActivity")},
+    {id:"commercial", label:saleText("Suivi commercial","Commercial follow-up","Seguimiento comercial"), group:t("dash.groupActivity")},
     {id:"traffic", label:t("dash.navTraffic"), group:t("dash.groupActivity")},
     {id:"forms", label:t("dash.navForms"), group:t("dash.groupActivity")},
     {id:"missions", label:t("dash.navMissions"), group:t("dash.groupActivity")},
     {id:"directRequests", label:saleText("Demandes aux prestataires","Provider requests","Solicitudes a profesionales"), group:t("dash.groupActivity")},
     {id:"messages", label:t("dash.navMessages"), group:t("dash.groupActivity")},
     {id:"payments", label:t("dash.navPayments"), group:t("dash.groupFinance")},
+    {id:"rentalFinance", label:saleText("Finances locations","Rental finances","Finanzas alquileres"), group:t("dash.groupFinance")},
     {id:"payouts", label:t("dash.navPayouts"), group:t("dash.groupFinance")},
     {id:"refunds", label:t("dash.navRefunds"), group:t("dash.groupFinance")},
     {id:"disputes", label:t("dash.navDisputes"), group:t("dash.groupFinance")},
@@ -141,8 +145,8 @@ async function renderAdminDashboard(initialPanel="overview"){
 }
 async function loadAdminData(){
   const responses = await Promise.all([
-    db.from("profiles").select("*").order("created_at",{ascending:false}),
-    db.from("missions").select("*").order("created_at",{ascending:false}),
+    snAdminReadAll("profiles","*").then(data=>({data:data.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)),error:null})),
+    snAdminReadAll("missions","*").then(data=>({data:data.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)),error:null})),
     db.from("platform_settings").select("*").eq("id",1).maybeSingle(),
     db.from("boats").select("*").order("created_at",{ascending:false}),
     db.from("payout_details").select("*"),
@@ -312,14 +316,14 @@ function snAdminMissionFields(m,byId){
   const c=byId[String(m.client_id)]||{},p=byId[String(m.provider_id||m.skipper_id)]||{};
   return [m.id,m.port,m.boat_type,m.description,m.activity,c.full_name,c.contact_email,c.email,c.phone,p.full_name,p.contact_email,p.email,p.phone];
 }
-function snAdminList(main,{key,rows,render,fields,filters=[],placeholder,intro="",outro="",defaults={},empty}){
+function snAdminList(main,{key,rows,render,fields,filters=[],placeholder,intro="",outro="",defaults={},empty,prioritySort=false}){
   const L=saleText,state=snAdminListState(key,defaults),pageSize=20;
   const filterHtml=filters.map(f=>`<label class="sn-admin-filter-field"><span>${esc(f.label)}</span><select data-list-filter="${esc(f.key)}">${f.options.map(([v,label])=>`<option value="${esc(v)}">${esc(label)}</option>`).join("")}</select></label>`).join("");
   main.innerHTML=intro+`<section class="sn-admin-listtools" aria-label="${esc(L("Recherche et filtres","Search and filters","Búsqueda y filtros"))}">
       <div class="sn-admin-filters">
         <label class="sn-admin-filter-field sn-admin-filter-search"><span>${esc(L("Rechercher","Search","Buscar"))}</span><input type="search" data-list-search autocomplete="off" placeholder="${esc(placeholder)}"></label>
         ${filterHtml}
-        <label class="sn-admin-filter-field"><span>${esc(L("Trier","Sort","Ordenar"))}</span><select data-list-sort><option value="recent">${esc(L("Plus récents","Newest first","Más recientes"))}</option><option value="old">${esc(L("Plus anciens","Oldest first","Más antiguos"))}</option></select></label>
+        <label class="sn-admin-filter-field"><span>${esc(L("Trier","Sort","Ordenar"))}</span><select data-list-sort>${prioritySort?`<option value="priority">${esc(L("Priorité","Priority","Prioridad"))}</option>`:""}<option value="recent">${esc(L("Plus récents","Newest first","Más recientes"))}</option><option value="old">${esc(L("Plus anciens","Oldest first","Más antiguos"))}</option></select></label>
         <button type="button" class="sn-admin-clear" data-list-reset>${esc(L("Réinitialiser","Reset","Restablecer"))}</button>
       </div>
       <p class="sn-admin-listcount" data-list-count aria-live="polite"></p>
@@ -333,7 +337,7 @@ function snAdminList(main,{key,rows,render,fields,filters=[],placeholder,intro="
   function syncControls(){search.value=state.q||"";sort.value=state.sort||"recent";selects.forEach(el=>{el.value=state[el.dataset.listFilter]||"";});}
   function apply(){
     const indexes=rows.map((r,i)=>({r,i})).filter(({r})=>snAdminTextMatch(state.q,fields(r))&&filters.every(f=>!state[f.key]||f.test(r,state[f.key])));
-    indexes.sort((a,b)=>{const aTime=Date.parse(a.r.created_at)||0,bTime=Date.parse(b.r.created_at)||0;return (state.sort==="old"?aTime-bTime:bTime-aTime)||a.i-b.i;});
+    indexes.sort((a,b)=>{const aTime=Date.parse(a.r.created_at)||0,bTime=Date.parse(b.r.created_at)||0;return (state.sort==="priority"?(a.r.priority-b.r.priority||aTime-bTime):state.sort==="old"?aTime-bTime:bTime-aTime)||a.i-b.i;});
     const total=indexes.length,last=Math.max(1,Math.ceil(total/pageSize));state.page=Math.max(1,Math.min(last,state.page||1));
     const offset=(state.page-1)*pageSize,visible=indexes.slice(offset,offset+pageSize);
     nodes.forEach(el=>el.hidden=true);
@@ -371,6 +375,7 @@ function bindAdminDashboardInteractions(){
     if(e.type==="keydown") e.preventDefault();
     if(target.dataset.adminPanel){
       if(target.dataset.adminPanel==="forms") adminFormsInitialFilter=target.dataset.adminFormFilter||"all";
+      if(target.dataset.adminQuery){const s=snAdminListState(target.dataset.adminPanel);s.q=target.dataset.adminQuery;s.page=1;s.role="";s.verification="";s.status="";s.payment="";}
       if(target.dataset.adminUserFilter){const s=snAdminListState("users");s.q="";s.role="";s.verification=target.dataset.adminUserFilter;s.page=1;}
       goToAdminPanel(target.dataset.adminPanel);
     }
@@ -495,12 +500,131 @@ function snRenderCeo(main,rows){
   main.querySelector("[data-ceo-period]").addEventListener("change",e=>{state.months=Number(e.target.value);snRenderCeo(main,rows);main.querySelector("[data-ceo-period]")?.focus();});
 }
 
+
+// Admin monitoring uses existing authorized records only; no automatic messages or payments.
+async function snAdminReadAll(table,columns){
+  const rows=[];let last=null;
+  for(;;){
+    let query=db.from(table).select(columns).order("id",{ascending:true}).limit(250);
+    if(last!==null)query=query.gt("id",last);
+    const {data,error}=await query;if(error)throw error;
+    if(!data?.length)break;rows.push(...data);const next=data[data.length-1].id;
+    if(next===last)throw new Error("Pagination error");last=next;
+  }return rows;
+}
+function snAdminHours(date,now=Date.now()){
+  const time=Date.parse(date);return Number.isFinite(time)?Math.max(0,Math.floor((now-time)/3600000)):null;
+}
+function snAdminAlerts(missions,profiles,now=Date.now()){
+  const alerts=[],add=(kind,title,sub,id,panel,date,priority)=>alerts.push({kind,title,sub,id,panel,date,priority});
+  const byId=profilesById(profiles),name=id=>byId[String(id)]?.full_name||"—";
+  for(const m of missions){
+    const age=snAdminHours(m.created_at,now),label=(m.port||"—")+" · "+name(m.client_id);
+    if(m.dispute_status==="open")add("dispute",saleText("Litige ouvert","Open dispute","Disputa abierta"),label,m.id,"disputes",m.dispute_opened_at||m.created_at,0);
+    if(m.payment_status==="refund_requested")add("refund",saleText("Remboursement demandé","Refund requested","Reembolso solicitado"),label,m.id,"refunds",m.created_at,0);
+    if(m.payment_status==="payout_ready"&&m.dispute_status!=="open")add("payout",saleText("Virement à traiter","Payout to process","Transferencia pendiente"),label,m.id,"payouts",m.validated_at||m.created_at,1);
+    if(["pending","searching"].includes(m.status)&&age!==null&&age>=24){
+      const target=m.provider_id||m.skipper_id;
+      add(target?"quote":"unassigned",target?saleText("Demande sans réponse","Request without reply","Solicitud sin respuesta"):saleText("Demande sans professionnel","Unassigned request","Solicitud sin profesional"),label+(target?" · "+name(target):""),m.id,"missions",m.created_at,age>=48?0:1);
+    }
+    if(["quoted","accepted"].includes(m.status)&&(!m.payment_status||m.payment_status==="unpaid"||m.payment_status==="failed")&&age!==null&&age>=48)
+      add("payment",saleText("Paiement non enregistré","Payment not recorded","Pago no registrado"),label,m.id,"missions",m.created_at,2);
+  }
+  for(const p of profiles)if(snAdminPendingProfile(p))add("profile",saleText("Professionnel à valider","Professional awaiting verification","Profesional pendiente de validar"),p.full_name||"—",p.id,"users",p.created_at,1);
+  return alerts.sort((a,b)=>a.priority-b.priority||(Date.parse(a.date)||0)-(Date.parse(b.date)||0));
+}
+function snAdminAlertPanel(main,missions,profiles){
+  const L=saleText,rows=snAdminAlerts(missions,profiles),priority=rows.filter(a=>a.priority===0).length;
+  const intro=`<div class="sn-monitor-summary"><div><h3>${esc(L("Centre d’alertes","Alert centre","Centro de alertas"))}</h3><p>${esc(L("Alertes calculées à l’ouverture · aucune relance automatique","Alerts calculated on opening · no automatic reminders","Alertas calculadas al abrir · sin recordatorios automáticos"))}</p></div><strong>${rows.length}</strong><span>${esc(L(priority+" prioritaires",priority+" high priority",priority+" prioritarias"))}</span></div>`;
+  snAdminList(main,{key:"alerts",rows:rows.map(a=>({...a,created_at:a.date})),defaults:{sort:"priority"},prioritySort:true,intro,placeholder:L("Nom, port ou type d’alerte…","Name, port or alert type…","Nombre, puerto o tipo de alerta…"),fields:a=>[a.title,a.sub,a.kind],filters:[{key:"priority",label:L("Priorité","Priority","Prioridad"),options:[["",L("Toutes","All","Todas")],["0",L("Prioritaires","High","Altas")],["1",L("À traiter","To process","Por tramitar")],["2",L("À suivre","To monitor","Por seguir")]],test:(a,v)=>String(a.priority)===v},{key:"type",label:L("Type","Type","Tipo"),options:[["",L("Tous","All","Todos")],...Array.from(new Map(rows.map(a=>[a.kind,a.title])))],test:(a,v)=>a.kind===v}],render:a=>{
+    const age=snAdminHours(a.date),when=age===null?"—":age<24?age+" h":Math.floor(age/24)+" j";
+    const detail=a.panel==="users"?"user":"mission";
+    return `<article class="sn-monitor-row"><span class="sn-monitor-dot p${a.priority}"></span><div><strong>${esc(a.title)}</strong><small>${esc(a.sub)} · ${esc(when)}</small></div><button type="button" class="small-btn" data-admin-panel="${esc(a.panel)}" ${["users","missions","refunds"].includes(a.panel)?'data-admin-query="'+esc(a.id)+'"':""}>${esc(L("Ouvrir","Open","Abrir"))}</button><button type="button" class="small-btn" data-admin-detail="${detail}" data-admin-id="${esc(a.id)}">${esc(L("Détail","Details","Detalle"))}</button></article>`;
+  },empty:L("Aucune alerte à traiter.","No alerts to process.","No hay alertas pendientes.")});
+}
+function snAdminServiceType(m,byId){
+  const p=byId[String(m.provider_id||m.skipper_id)];
+  if(m.excursion_id)return saleText("Excursions","Excursions","Excursiones");
+  if(m.skipper_id||p?.role==="skipper")return saleText("Skippers","Skippers","Patrones");
+  if(p?.provider_activity)return activityLabel(p.provider_activity);
+  if(m.provider_id)return saleText("Services à quai","Dockside services","Servicios en puerto");
+  return saleText("Non catégorisé","Uncategorized","Sin categoría");
+}
+function snAdminMarketStats(missions,profiles,days,now=Date.now()){
+  const byId=profilesById(profiles),cutoff=now-days*86400000;
+  const paid=new Set(["paid","payout_ready","transferred","refund_rejected"]);
+  const selected=missions.filter(m=>{const time=Date.parse(m.created_at);return time>=cutoff&&time<=now;});
+  function group(keyFn){
+    const map=new Map();
+    for(const m of selected){
+      const label=String(keyFn(m)||"—").trim()||"—",key=snAdminNormalize(label);
+      if(!map.has(key))map.set(key,{label,requests:0,paid:0,completed:0});
+      const g=map.get(key);g.requests++;if(paid.has(m.payment_status))g.paid++;if(m.status==="completed")g.completed++;
+    }return [...map.values()].sort((a,b)=>b.requests-a.requests||a.label.localeCompare(b.label));
+  }
+  return {count:selected.length,paid:selected.filter(m=>paid.has(m.payment_status)).length,completed:selected.filter(m=>m.status==="completed").length,ports:group(m=>m.port),services:group(m=>snAdminServiceType(m,byId))};
+}
+function snAdminMarketPanel(main,missions,profiles){
+  const L=saleText,state=snAdminListState("market",{days:90}),days=state.days,stats=snAdminMarketStats(missions,profiles,days);
+  const card=(label,v)=>`<article class="sn-ceo-kpi"><span>${esc(label)}</span><strong>${esc(v)}</strong></article>`;
+  function section(title,rows){
+    const max=Math.max(1,...rows.map(r=>r.requests));
+    return `<section class="sn-ceo-section"><h4>${esc(title)}</h4><div class="sn-ceo-tablewrap"><table class="sn-ceo-table sn-market-table"><thead><tr><th>${esc(L("Zone / activité","Area / activity","Zona / actividad"))}</th><th>${esc(L("Demandes","Requests","Solicitudes"))}</th><th>${esc(L("Payées","Paid","Pagadas"))}</th><th>${esc(L("Terminées","Completed","Finalizadas"))}</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.label)}<div class="sn-ceo-track"><div class="sn-ceo-bar" style="width:${100*r.requests/max}%"></div></div></th><td>${r.requests}</td><td>${r.paid}</td><td>${r.completed}</td></tr>`).join("")||`<tr><td colspan="4">${esc(L("Aucune demande","No requests","Sin solicitudes"))}</td></tr>`}</tbody></table></div></section>`;
+  }
+  main.innerHTML=`<section class="sn-ceo"><div class="sn-ceo-heading"><div><h3>${esc(L("Performance commerciale","Commercial performance","Rendimiento comercial"))}</h3><p>${esc(L("Missions créées pendant la période · situation actuelle","Jobs created in period · current status","Servicios creados en el periodo · estado actual"))}</p></div><label class="sn-ceo-period"><span>${esc(L("Période","Period","Periodo"))}</span><select data-market-period>${[30,90,365].map(v=>`<option value="${v}" ${v===days?"selected":""}>${v} ${esc(L("jours","days","días"))}</option>`).join("")}</select></label></div><div class="sn-ceo-grid sn-ceo-grid3">${card(L("Demandes","Requests","Solicitudes"),stats.count)}${card(L("Missions payées","Paid jobs","Servicios pagados"),stats.paid)}${card(L("Taux de demandes payées","Request payment rate","Tasa de solicitudes pagadas"),stats.count?Math.round(100*stats.paid/stats.count)+" %":"—")}</div>${section(L("Demandes par ville / port","Requests by city / port","Solicitudes por ciudad / puerto"),stats.ports)}${section(L("Demandes par type de prestation","Requests by service type","Solicitudes por servicio"),stats.services)}<p class="sn-ceo-note">${esc(L("Catégorie déduite du professionnel associé ou de l’excursion. Les demandes non attribuées restent non catégorisées. Locations séparées non incluses.","Category inferred from assigned professional or excursion. Unassigned requests remain uncategorized. Separate rentals excluded.","Categoría deducida del profesional asignado o excursión. Solicitudes sin asignar quedan sin categoría. Alquileres separados excluidos."))}</p></section>`;
+  main.querySelector("[data-market-period]").addEventListener("change",e=>{state.days=Number(e.target.value);snAdminMarketPanel(main,missions,profiles);main.querySelector("[data-market-period]")?.focus();});
+}
+function snAdminCommercialPanel(main,missions,profiles){
+  const L=saleText,map=new Map();
+  for(const p of profiles)if(["client","skipper","provider"].includes(p.role))map.set(String(p.id),{p,total:0,paid:0,pending:0,last:null});
+  const paid=new Set(["paid","payout_ready","transferred","refund_rejected"]);
+  for(const m of missions)for(const id of new Set([m.client_id,m.provider_id,m.skipper_id].filter(Boolean).map(String))){
+    const a=map.get(id);if(!a)continue;a.total++;if(paid.has(m.payment_status))a.paid++;if(["pending","searching","quoted","accepted"].includes(m.status))a.pending++;if(m.created_at&&(!a.last||Date.parse(m.created_at)>Date.parse(a.last)))a.last=m.created_at;
+  }
+  const rows=[...map.values()].map(a=>({...a,created_at:a.last||a.p.created_at}));
+  const intro=`<div class="sn-monitor-summary"><div><h3>${esc(L("Suivi clients et professionnels","Client and professional follow-up","Seguimiento de clientes y profesionales"))}</h3><p>${esc(L("Activité connue sur la plateforme · aucun message envoyé automatiquement","Known platform activity · no messages sent automatically","Actividad registrada · sin mensajes automáticos"))}</p></div><strong>${rows.length}</strong></div>`;
+  snAdminList(main,{key:"commercial",rows,intro,placeholder:L("Nom, e-mail, téléphone ou port…","Name, email, phone or port…","Nombre, correo, teléfono o puerto…"),fields:a=>[a.p.full_name,a.p.email,a.p.contact_email,a.p.phone,a.p.home_port,a.p.role],filters:[{key:"role",label:L("Profil","Profile","Perfil"),options:[["",L("Tous","All","Todos")],["client",L("Clients","Clients","Clientes")],["pro",L("Professionnels","Professionals","Profesionales")]],test:(a,v)=>v==="client"?a.p.role==="client":a.p.role!=="client"},{key:"activity",label:L("Activité","Activity","Actividad"),options:[["",L("Toutes","All","Todas")],["none",L("Aucune mission","No jobs","Sin servicios")],["pending",L("Demandes en cours","Open requests","Solicitudes abiertas")],["repeat",L("Au moins 2 missions payées","At least 2 paid jobs","Al menos 2 servicios pagados")]],test:(a,v)=>v==="none"?a.total===0:v==="pending"?a.pending>0:a.paid>=2}],render:a=>{
+    const p=a.p,email=p.contact_email||p.email,role=p.role==="client"?L("Client","Client","Cliente"):p.role==="skipper"?L("Skipper","Skipper","Patrón"):L("Prestataire","Provider","Profesional");
+    return `<article class="sn-monitor-row sn-commercial-row"><div><strong>${esc(p.full_name||"—")}</strong><small>${esc(role)} · ${esc(p.home_port||"—")}</small><small>${esc(email||p.phone||"—")}</small></div><div class="sn-commercial-stats"><span>${a.total} ${esc(L("missions","jobs","servicios"))}</span><span>${a.paid} ${esc(L("payées","paid","pagados"))}</span><span>${a.pending} ${esc(L("en cours","open","abiertos"))}</span></div><div class="sn-ceo-actions"><button type="button" class="small-btn" data-admin-detail="user" data-admin-id="${esc(p.id)}">${esc(L("Profil","Profile","Perfil"))}</button>${email?`<a class="small-btn" href="mailto:${esc(encodeURIComponent(email))}">${esc(L("Contacter","Contact","Contactar"))}</a>`:""}${p.phone?`<a class="small-btn" href="tel:${esc(String(p.phone).replace(/[^+0-9]/g,""))}">${esc(L("Appeler","Call","Llamar"))}</a>`:""}</div></article>`;
+  }});
+}
+function snAdminRentalReport(main,data){
+  const L=saleText,state=snAdminListState("rentalFinance",{months:6}),n=state.months,rows=(data.monthly||[]).slice(-n),s=data.snapshot||{};
+  const keys=["requests","paid","gross","fees","refunds","owners","skippers"],a=Object.fromEntries(keys.map(k=>[k,rows.reduce((sum,r)=>sum+Number(r[k]||0),0)]));
+  const card=(label,val,detail="")=>`<article class="sn-ceo-kpi"><span>${esc(label)}</span><strong>${esc(val)}</strong><small>${esc(detail)}</small></article>`;
+  const month=k=>new Intl.DateTimeFormat(currentLang||"fr",{month:"short",year:"2-digit",timeZone:"UTC"}).format(new Date(k+"-01T00:00:00Z"));
+  const max=Math.max(1,...rows.map(r=>Number(r.gross)||0));
+  main.innerHTML=`<section class="sn-ceo"><div class="sn-ceo-heading"><div><h3>${esc(L("Finances des locations","Rental finances","Finanzas de alquileres"))}</h3><p>${esc(L("Réservations de bateaux · EUR · distinctes des missions","Boat reservations · EUR · separate from service jobs","Reservas de barcos · EUR · separadas de los servicios"))}</p></div><label class="sn-ceo-period"><span>${esc(L("Période","Period","Periodo"))}</span><select data-rental-period>${[3,6,12].map(v=>`<option value="${v}" ${v===n?"selected":""}>${v} ${esc(L("mois","months","meses"))}</option>`).join("")}</select></label></div>
+    <div class="sn-ceo-grid">${card(L("Encaissements bruts","Gross payments","Cobros brutos"),money(a.gross),L(a.paid+" réservations payées",a.paid+" paid reservations",a.paid+" reservas pagadas"))}${card(L("Commissions enregistrées","Recorded commissions","Comisiones registradas"),money(a.fees))}${card(L("Virements propriétaires","Owner transfers","Transferencias a propietarios"),money(a.owners))}${card(L("Virements skippers","Skipper transfers","Transferencias a patrones"),money(a.skippers))}</div>
+    <section class="sn-ceo-section"><h4>${esc(L("Évolution des encaissements","Payment evolution","Evolución de cobros"))}</h4><div class="sn-ceo-legend"><span><i></i>${esc(L("Encaissements","Payments","Cobros"))}</span><span><i class="fee"></i>${esc(L("Commissions","Commissions","Comisiones"))}</span></div><div class="sn-ceo-chart">${rows.map(r=>`<div class="sn-ceo-month"><time datetime="${esc(r.month)}">${esc(month(r.month))}</time><div class="sn-ceo-pair">${["gross","fees"].map(k=>`<div><div class="sn-ceo-track"><div class="sn-ceo-bar ${k==="fees"?"fee":""}" style="width:${Math.min(100,100*Number(r[k]||0)/max)}%"></div></div><span>${esc(money(r[k]||0))}</span></div>`).join("")}</div></div>`).join("")}</div></section>
+    <section class="sn-ceo-section"><h4>${esc(L("Sommes restant à suivre · toutes dates","Amounts to monitor · all dates","Importes pendientes · todas las fechas"))}</h4><div class="sn-ceo-grid sn-ceo-grid3">${card(L("Propriétaires","Owners","Propietarios"),money(s.pending_owners||0))}${card(L("Skippers","Skippers","Patrones"),money(s.pending_skippers||0))}${card(L("Remboursements demandés","Refunds requested","Reembolsos solicitados"),money(s.refund_pending||0))}</div><p class="sn-ceo-note">${esc(L("Montants des réservations payées non transférées, sauf remboursements. Pas nécessairement éligibles au versement immédiat.","Paid reservations not transferred, excluding refunds. Not necessarily eligible for immediate payout.","Reservas pagadas no transferidas, excepto reembolsos. No necesariamente aptas para pago inmediato."))}</p></section>
+    <section class="sn-ceo-section"><h4>${esc(L("Détail mensuel","Monthly detail","Detalle mensual"))}</h4><div class="sn-ceo-tablewrap"><table class="sn-ceo-table"><thead><tr>${[L("Mois","Month","Mes"),L("Demandes","Requests","Solicitudes"),L("Payées","Paid","Pagadas"),L("Brut","Gross","Bruto"),L("Commissions","Commissions","Comisiones"),L("Remboursées*","Refunded*","Reembolsadas*"),L("Virements propriétaires","Owner transfers","Transferencias propietarios"),L("Virements skippers","Skipper transfers","Transferencias patrones")].map(v=>`<th>${esc(v)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${esc(month(r.month))}</th><td>${r.requests}</td><td>${r.paid}</td>${keys.slice(2).map(k=>`<td>${esc(money(r[k]||0))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+    <p class="sn-ceo-note sn-ceo-notice">${esc(L("* Montant initial au mois du paiement. Les virements sont classés à leur date de transfert confirmée. Hors frais Stripe, taxes et charges. Ce rapport n’est pas le solde Stripe.","* Original amount in payment month. Transfers use confirmed transfer date. Excludes Stripe fees, tax and expenses. Not the Stripe balance.","* Importe inicial en mes de pago. Transferencias por fecha confirmada. Sin gastos Stripe, impuestos ni costes. No es el saldo Stripe."))}${s.undated||s.other_currency?`<br>${esc(L((s.undated||0)+" paiement(s) sans date, "+(s.other_currency||0)+" réservation(s) hors EUR : exclus des montants mensuels.",(s.undated||0)+" undated payment(s), "+(s.other_currency||0)+" non-EUR reservation(s): excluded from monthly amounts.",(s.undated||0)+" pago(s) sin fecha, "+(s.other_currency||0)+" reserva(s) no EUR: excluidos de importes mensuales."))}`:""}</p></section>`;
+  main.querySelector("[data-rental-period]").addEventListener("change",e=>{state.months=Number(e.target.value);snAdminRentalReport(main,data);main.querySelector("[data-rental-period]")?.focus();});
+}
+
 async function renderAdminPanel(panel){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
   if(!main||currentProfile?.role!=="admin")return;
   if(panel==="business-reviews"){await snRenderBusinessAdmin(main);return;}
   const adminId=currentUser?.id;
+  if(panel==="rentalFinance"){
+    const {data,error}=await db.rpc("sn_admin_rental_report_v1");
+    if(error)throw error;
+    if(!data||!Array.isArray(data.monthly))throw new Error("Rental report unavailable");
+    if(main.isConnected&&currentUser?.id===adminId&&currentProfile?.role==="admin")snAdminRentalReport(main,data);
+    return;
+  }
+  if(["alerts","market","commercial"].includes(panel)){
+    const [missions,profiles]=await Promise.all([snAdminReadAll("missions","*"),snAdminReadAll("profiles","*")]);
+    if(!main.isConnected||currentUser?.id!==adminId||currentProfile?.role!=="admin")return;
+    adminMissionsCache=missions;adminProfilesCache=profiles;
+    if(panel==="alerts")snAdminAlertPanel(main,missions,profiles);
+    else if(panel==="market")snAdminMarketPanel(main,missions,profiles);
+    else snAdminCommercialPanel(main,missions,profiles);
+    return;
+  }
   if(panel==="ceo"){
     const rows=await snCeoLoadMissions();
     if(main.isConnected&&currentUser?.id===adminId&&currentProfile?.role==="admin")snRenderCeo(main,rows);
@@ -540,6 +664,7 @@ async function renderAdminPanel(panel){
       <section class="sn-admin-triage" aria-label="${esc(saleText("À traiter","Needs attention","Por atender"))}"><h4>${esc(saleText("À traiter","Needs attention","Por atender"))}</h4>
         <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}" ${a.userFilter?'data-admin-user-filter="pending"':""}><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
       </section>
+      <button type="button" class="sn-ceo-shortcut" data-admin-panel="alerts"><span>${NAV_ICONS.alerts}<strong>${esc(saleText("Centre d’alertes","Alert centre","Centro de alertas"))}</strong><small>${esc(saleText("Demandes sans réponse, paiements et validations","Unanswered requests, payments and approvals","Solicitudes sin respuesta, pagos y validaciones"))}</small></span><span aria-hidden="true">→</span></button>
       <button type="button" class="sn-ceo-shortcut" data-admin-panel="ceo"><span>${NAV_ICONS.ceo} <strong>${esc(saleText("Pilotage CEO","CEO dashboard","Panel CEO"))}</strong><small>${esc(saleText("Évolution mensuelle, commissions et virements","Monthly evolution, commissions and transfers","Evolución mensual, comisiones y transferencias"))}</small></span><span aria-hidden="true">→</span></button>
       <div class="priority-queue">
         <div class="priority-queue-head">${NAV_ICONS.disputes}${esc(t("dash.priorityQueueTitle"))}${priorityItems.length?`<span class="count-pill">${priorityItems.length}</span>`:""}</div>
