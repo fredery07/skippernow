@@ -645,12 +645,12 @@ async function openDashboard(initialPanel){
   document.querySelector("#dashTitle").textContent = t(roleTitle);
 
   const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
-  modal.classList.toggle("sn-admin-mode",role==="admin");top.hidden=role!=="admin";
+  modal.classList.toggle("sn-admin-mode",role==="admin");modal.classList.toggle("sn-pro-mode",["provider","skipper"].includes(role));top.hidden=role!=="admin"&&!["provider","skipper"].includes(role);
   if(role==="admin"){
     const panel=typeof initialPanel==="string"?initialPanel:(modal.classList.contains("open")?modal.querySelector(".dash-side button.active")?.dataset.panel:"overview");
     document.getElementById("dashboardBody").innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
     openModal("dashboardModal");await renderAdminDashboard(panel);
-  }else{await renderUnifiedDashboard(typeof initialPanel === "string" ? initialPanel : "activities");openModal("dashboardModal");}
+  }else{await renderUnifiedDashboard(typeof initialPanel === "string" ? initialPanel : (["provider","skipper"].includes(role)&&currentProfile.provider_activity!=="boat_rental_pro"&&!currentProfile.suspended?"provider-center":"activities"));openModal("dashboardModal");}
 }
 
 const NAV_ICONS = {
@@ -763,7 +763,7 @@ async function logout(){
     document.getElementById("adminDetailBackdrop")?.remove();
     document.getElementById("dashboardBody").replaceChildren();
     if(typeof snAdminListStates!=="undefined")snAdminListStates.clear();
-    document.getElementById("dashboardModal").classList.remove("sn-admin-mode");if(top)top.hidden=true;refreshAccountButton();
+    document.getElementById("dashboardModal").classList.remove("sn-admin-mode","sn-pro-mode");if(top)top.hidden=true;refreshAccountButton();
   }catch(error){alert(saleText("Déconnexion impossible. Réessayez.","Unable to sign out. Please try again.","No se pudo cerrar sesión."));}
   finally{snLogoutBusy=false;if(top)top.disabled=false;}
 }
@@ -778,9 +778,10 @@ const ownerLabel=(fr,en,es)=>saleText(fr,en,es);
    Professional roles and verification remain enforced by the existing database/backend. */
 let snUnifiedState = null;
 const snLabel=(fr,en,es)=>saleText(fr,en,es);
-function snUnifiedNav({professional,provider,rental,agency}){
+function snUnifiedNav({professional,provider,rental,agency,proCenter}){
   const n=[
-    {id:"activities",label:snLabel("Vue d’ensemble","Overview","Resumen"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")},
+    ...(proCenter?[{id:"provider-center",label:snLabel("Vue d’ensemble pro","Business overview","Resumen profesional"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")}]:[]),
+    {id:"activities",label:proCenter?snLabel("Mes activités","My activities","Mis actividades"):snLabel("Vue d’ensemble","Overview","Resumen"),group:snLabel("MON ESPACE","MY ACCOUNT","MI ESPACIO")},
     {id:"requests",label:snLabel("Mes réservations","My bookings","Mis reservas"),group:snLabel("RÉSERVER","BOOK","RESERVAR")},
     {id:"quotes",label:snLabel("Mes devis","My quotes","Mis presupuestos")}
   ];
@@ -797,7 +798,7 @@ function snUnifiedNav({professional,provider,rental,agency}){
   if(agency)n.push({id:"agency",label:snLabel("Dashboard agence","Agency dashboard","Panel de agencia"),group:snLabel("ESPACE AGENCE","AGENCY WORKSPACE","ESPACIO AGENCIA")});
   if(professional){
     n.push({id:"pro-requests",label:snLabel("Demandes professionnelles","Professional requests","Solicitudes profesionales"),group:snLabel("MON ACTIVITÉ PRO","MY PROFESSIONAL ACTIVITY","MI ACTIVIDAD PROFESIONAL")},
-      {id:"payments",label:snLabel("Paiements reçus","Received payments","Pagos recibidos")});
+      {id:"payments",label:snLabel("Paiements reçus","Received payments","Pagos recibidos")},{id:"customer-reviews",label:snLabel("Avis clients","Customer reviews","Opiniones de clientes")});
     if(provider)n.push({id:"excursions",label:t("dash.navExcursions")},{id:"nucDocs",label:"⚓ Documents NUC"});
     n.push({id:"myLink",label:t("dash.navMyLink")},{id:"availability",label:t("dash.navAvailability")});
   }
@@ -817,7 +818,7 @@ async function renderUnifiedDashboard(initialPanel="activities"){
   const legacy=metadata.account_type==="owner" || Boolean(metadata.home_port && metadata.role==="client") || p.provider_activity==="boat_rental_pro";
   const forced=Boolean(ownBoats.data?.length||history.data?.length);
   const rental=forced||metadata.sn_rental_workspace===true||(metadata.sn_rental_workspace!==false&&legacy);
-  snUnifiedState={id,professional,provider:p.role==="provider",rental,forced,agency:Boolean(agencyCtx?.owner_id||ownBoats.data?.length),agencyEligible:Boolean(ownBoats.data?.length),loadError:ownBoats.error||history.error};
+  snUnifiedState={id,professional,proCenter:professional&&p.provider_activity!=="boat_rental_pro"&&!p.suspended,provider:p.role==="provider",rental,forced,agency:Boolean(agencyCtx?.owner_id||ownBoats.data?.length),agencyEligible:Boolean(ownBoats.data?.length),loadError:ownBoats.error||history.error};
   const nav=snUnifiedNav(snUnifiedState);
   const panel=nav.some(x=>x.id===initialPanel)?initialPanel:"activities";
   document.querySelector("#dashRole").textContent=snLabel("COMPTE SKIPPERNOW","SKIPPERNOW ACCOUNT","CUENTA SKIPPERNOW");
@@ -835,7 +836,10 @@ async function renderUnifiedPanel(panel){
     const h=document.createElement("h3");h.id="dashPanelHeading";h.className="dash-panel-heading";main.before(h);
   }
   refreshDashboardIdentity(panel);
-  const logoutTop=document.getElementById("dashLogoutTop");if(logoutTop)logoutTop.hidden=panel!=="agency";
+  const logoutTop=document.getElementById("dashLogoutTop");if(logoutTop)logoutTop.hidden=panel!=="agency"&&!snUnifiedState.professional;
+  main.closest(".dash-main")?.scrollTo({top:0});
+  if(panel==="provider-center")return window.snProviderCenter?.open()||renderUnifiedActivities(main);
+  if(panel==="customer-reviews"){main.innerHTML=`<section class="sn-pro-review-panel"><div class="sn-pro-review-summary"><div><h2>${esc(snLabel("Vos avis clients","Your customer reviews","Tus opiniones de clientes"))}</h2><p class="muted">${esc(snLabel("Les avis laissés après une prestation terminée sont visibles sur votre profil public.","Reviews after a completed job are visible on your public profile.","Las opiniones tras un servicio finalizado aparecen en tu perfil público."))}</p></div><strong>★ ${esc(currentProfile.rating_count?Number(currentProfile.rating).toFixed(1)+"/5":"—")}<small>${esc(String(currentProfile.rating_count||0))} ${esc(t("profile.reviews"))}</small></strong></div><div id="snProReviews" aria-live="polite">${esc(t("dash.loading"))}</div></section>`;return loadProfileReviews(currentUser.id,main.querySelector("#snProReviews"));}
   if(panel==="agency")return window.snAgencyDashboard?.render(main,snUnifiedState.agencyEligible);
   if(panel==="business-verification")return snRenderBusinessVerification(main);
   if(panel==="activities")return renderUnifiedActivities(main);

@@ -582,6 +582,7 @@ window.openProfileDetail = function(id, adminView){
       <div class="name-row" style="margin:4px 0 6px"><h2 style="margin:0">${esc(p.full_name||"—")}${p.verified ? `<span class="ig-badge" title="${esc(t("card.verifiedBadge"))}"><svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="${esc(t("card.verifiedBadge"))}"><circle cx="12" cy="12" r="12" fill="#3897f0"/><path d="M9.5 12.8l-2-2-1.4 1.4L9.5 15.6l7.4-7.4-1.4-1.4z" fill="#fff"/></svg></span>` : ""}${featuredBadgeHtml(p)}${p.business_verified===true ? ` <span class="verified-badge" style="background:#e2f5ee;color:#08634c">✓ ${esc(saleText("Entreprise vérifiée","Verified business","Empresa verificada"))}</span>` : ""}</h2></div>
       <div class="boat-card-port" style="margin-bottom:6px">📍 ${esc(p.home_port||"—")}</div>
       <div class="meta" style="margin-bottom:14px">${esc(profileRatingText(p))}${p.rating_count ? ` (${p.rating_count} ${esc(t(p.rating_count>1 ? "card.reviewsPlural" : "card.reviewsSingle"))})` : ""} · ${p.experience_years||0} ${esc(t("card.experience"))}${p.languages?" · "+esc(p.languages):""}</div>
+      <button class="sn-public-review-link" type="button" data-profile-reviews>${esc(saleText("Lire les avis clients","Read customer reviews","Leer opiniones de clientes"))} ${p.rating_count?`(${Number(p.rating_count)})`:""} →</button>
       <div class="profile-facts"><div><strong>${esc(t("profile.area"))}</strong>${esc(p.home_port||"—")}${p.travel_radius_km ? `<p>${esc(t("profile.radius",{km:p.travel_radius_km}))}</p>` : ""}</div><div><strong>${esc(t("dash.navAvailability"))}</strong>${esc(t(canRequest ? "profile.available" : "profile.unavailable"))}</div></div>
       <p class="muted" style="line-height:1.6">${esc(p.bio||t("boatDetail.noDescription"))}</p>
       ${p.skills ? `<div style="margin:14px 0"><strong style="font-size:13px">${esc(t("account.skillsLabel"))}</strong><div class="tags" style="margin-top:6px">${p.skills.split(",").map(x=>x.trim()).filter(Boolean).map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div></div>` : ""}
@@ -601,15 +602,16 @@ window.openProfileDetail = function(id, adminView){
               <button class="ghost wide" style="flex:1;min-width:160px" onclick="messageProfile('${p.id}')">${esc(t("card.sendMessage"))}</button>
             </div>`}
     </div>`;
-  content.insertAdjacentHTML("beforeend", `<section><h3>${esc(t("profile.reviews"))}</h3><div id="profileReviews" aria-live="polite">${esc(t("dash.loading"))}</div></section>`);
+  content.insertAdjacentHTML("beforeend", `<section class="sn-public-review-section" id="profileReviewSection" tabindex="-1"><h3>${esc(t("profile.reviews"))}</h3><div id="profileReviews" aria-live="polite">${esc(t("dash.loading"))}</div></section>`);
+  content.querySelector("[data-profile-reviews]")?.addEventListener("click",()=>{const section=content.querySelector("#profileReviewSection");section?.focus({preventScroll:true});section?.scrollIntoView({block:"start",behavior:"smooth"});});
   loadProfileReviews(p.id, document.querySelector("#profileReviews"));
   openModal("profileDetailModal");
 };
 async function loadProfileReviews(profileId, box, offset=0){
   const {data,error}=await db.from("reviews").select("rating,comment,created_at").eq("skipper_id",profileId).order("created_at",{ascending:false}).range(offset,offset+9);
-  if(!box.isConnected) return;
+  if(!box?.isConnected) return;
   box.querySelector("button")?.remove();
-  if(error){box.insertAdjacentHTML("beforeend",`<p>${esc(t("profile.reviewError"))}</p>`);return;}
+  if(error){if(!offset)box.innerHTML="";box.insertAdjacentHTML("beforeend",`<p>${esc(t("profile.reviewError"))}</p>`);return;}
   if(!offset) box.innerHTML="";
   if(!data?.length && !offset) box.textContent=t("profile.noReviews");
   for(const review of data||[]){
