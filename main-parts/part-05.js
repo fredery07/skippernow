@@ -642,7 +642,8 @@ async function openDashboard(initialPanel){
   const roleEyebrow = role==="admin" ? "dash.adminEyebrow" : ["skipper","provider"].includes(role) ? "dash.proEyebrow" : "dash.clientEyebrow";
   const roleTitle = role==="admin" ? "dash.adminTitle" : ["skipper","provider"].includes(role) ? "dash.proTitle" : "dash.clientTitle";
   document.querySelector("#dashRole").textContent = role==="admin"?saleText("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN"):t(roleEyebrow);
-  document.querySelector("#dashTitle").textContent = role==="admin"?saleText("SkipperNow · Centre de pilotage","SkipperNow · Control center","SkipperNow · Centro de control"):t(roleTitle);
+  document.querySelector("#dashTitle").textContent = role==="admin"?"SkipperNow":t(roleTitle);
+  const adminCenterTitle=document.getElementById("snAdminCenterTitle");if(adminCenterTitle)adminCenterTitle.textContent=saleText("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN");
 
   const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
   modal.classList.toggle("sn-admin-mode",role==="admin");modal.classList.toggle("sn-pro-mode",["provider","skipper"].includes(role));top.hidden=role!=="admin"&&!["provider","skipper"].includes(role);

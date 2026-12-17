@@ -712,6 +712,17 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 @media(max-width:800px){#dashboardModal.sn-admin-mode .dialog-top{border-radius:0;padding:10px}#dashboardModal.sn-admin-mode .dialog-top h2{font-size:16px}#dashboardModal.sn-admin-mode .sn-admin-brand-mark{width:28px;height:28px}#dashboardModal.sn-admin-mode .sn-dashboard-title{padding-left:34px}#dashboardModal.sn-admin-mode .sn-admin-shell{gap:10px}#dashboardModal.sn-admin-mode .sn-admin-shell>.dash-side{border-radius:9px;max-height:45vh;overflow-y:auto}#dashboardModal.sn-admin-mode .sn-admin-shell>.dash-main{padding:10px 3px 20px}#dashboardModal.sn-admin-mode .dash-panel-heading{font-size:19px}#dashboardModal.sn-admin-mode .sn-control-metric{padding:12px;min-height:112px}#dashboardModal.sn-admin-mode .sn-control-section{padding:13px}#dashboardModal.sn-admin-mode .sn-control-intro h2{font-size:15px}}
 @media(max-width:400px){#dashboardModal.sn-admin-mode .sn-admin-brand-mark{display:none}#dashboardModal.sn-admin-mode .sn-dashboard-title{padding-left:0}#dashboardModal.sn-admin-mode .sn-control-metrics{gap:7px}#dashboardModal.sn-admin-mode .sn-control-metric strong{font-size:22px}#dashboardModal.sn-admin-mode .sn-control-metric-head i{display:none}}
 </style>
+<style id="sn-admin-centered-title-20261217">
+#dashboardModal .sn-admin-center-title{display:none}
+#dashboardModal.sn-admin-mode .dialog-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:18px;align-items:center}
+#dashboardModal.sn-admin-mode .sn-dashboard-title{justify-self:start}
+#dashboardModal.sn-admin-mode #dashRole{display:none}
+#dashboardModal.sn-admin-mode .sn-dashboard-title #dashTitle{font-size:clamp(16px,1.65vw,22px);margin:0;white-space:nowrap;letter-spacing:-.03em}
+#dashboardModal.sn-admin-mode .sn-dashboard-actions{justify-self:end}
+#dashboardModal.sn-admin-mode .sn-admin-center-title{display:block;color:#09394c;font-size:clamp(21px,2.4vw,36px);line-height:1.13;font-weight:850;letter-spacing:.065em;text-align:center;padding:7px 0;white-space:nowrap}
+@media(min-width:801px){#dashboardModal.sn-admin-mode .dialog-top{min-height:74px}}
+@media(max-width:800px){#dashboardModal.sn-admin-mode .dialog-top{grid-template-columns:minmax(0,1fr) auto;row-gap:7px;column-gap:8px}#dashboardModal.sn-admin-mode .sn-admin-center-title{grid-column:1/-1;grid-row:2;font-size:clamp(20px,4.5vw,28px);padding:4px 0 7px;letter-spacing:.07em}#dashboardModal.sn-admin-mode .sn-dashboard-actions{grid-column:2;grid-row:1}#dashboardModal.sn-admin-mode .sn-dashboard-title{grid-column:1;grid-row:1}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1589,6 +1600,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
   <div class="dialog large">
     <div class="dialog-top">
       <div class="sn-dashboard-title"><img class="sn-admin-brand-mark" src="/skippernow-icon.svg" alt="" aria-hidden="true"><small id="dashRole" data-i18n="dash.clientEyebrow">ESPACE CLIENT</small><h2 id="dashTitle" data-i18n="dash.clientTitle">Mon espace</h2></div>
+      <div id="snAdminCenterTitle" class="sn-admin-center-title" role="heading" aria-level="1">ADMINISTRATION</div>
       <div class="sn-dashboard-actions">
         <button id="dashLogoutTop" class="sn-admin-logout" type="button" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 012 2v14a2 2 0 01-2 2h-7"/></svg><span data-i18n="dash.logout">Se déconnecter</span></button>
         <button class="close" data-close="dashboardModal" type="button" aria-label="Fermer">×</button>
@@ -1621,7 +1633,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261217-provider-v3" defer></script>
 <script src="/business-verification.js?v=20261217-provider-v3" defer></script>
-<script src="/main-parts/part-05.js?v=20261217-admin-control" defer></script>
+<script src="/main-parts/part-05.js?v=20261217-admin-title" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261217-admin-control" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
