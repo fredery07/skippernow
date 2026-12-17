@@ -1,5 +1,6 @@
 (function(){
   "use strict";
+  window.__skippernowAgencyDashboardV1=true;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=c=>new Intl.NumberFormat(document.documentElement.lang||"fr-FR",{style:"currency",currency:"EUR"}).format(Number(c||0)/100);
   const fmt=d=>new Date(d).toLocaleDateString(document.documentElement.lang||"fr-FR",{day:"2-digit",month:"short"});
@@ -66,6 +67,7 @@
   let activeMain=null,loadToken=0;
   function isActive(main,owner){return main?.isConnected&&uid()===owner&&document.querySelector(".dash-side button.active")?.dataset.panel==="agency";}
   function paint(){const main=activeMain;if(!isActive(main,state.owner))return;
+    if(typeof snSetAgencyHeading==="function")snSetAgencyHeading(state.ctx,state.owner);
     const allowed=new Set(["overview","calendar","fleet",...(canReservations()?["reservations"]:[]),...(canFinance()?["finance"]:[]),...(canOps()?["maintenance"]:[]),...(isManager()?["team"]:[])]);
     if(!allowed.has(state.tab))state.tab="overview";
     main.innerHTML=`<section class="sn-ag-dashboard"><div class="sn-ag-header"><div><h2>${esc(state.ctx.name||"Mon agence")}</h2><p>${state.boats.length} bateau(x) · ${roleBadge()}</p></div><div class="sn-ag-tools"><button type="button" class="small-btn" data-ag-refresh>Actualiser</button>${isManager()?'<button type="button" class="small-btn" data-ag-rename>Nom de l’agence</button>':""}${state.ctx.role==="owner"?'<button type="button" class="small-btn fill" data-ag-manage>Gérer mes annonces</button>':""}</div></div>${nav()}<div class="sn-ag-content">${current()}</div></section>`;bind();}

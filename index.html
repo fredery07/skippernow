@@ -723,6 +723,27 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 @media(min-width:801px){#dashboardModal.sn-admin-mode .dialog-top{min-height:74px}}
 @media(max-width:800px){#dashboardModal.sn-admin-mode .dialog-top{grid-template-columns:minmax(0,1fr) auto;row-gap:7px;column-gap:8px}#dashboardModal.sn-admin-mode .sn-admin-center-title{grid-column:1/-1;grid-row:2;font-size:clamp(20px,4.5vw,28px);padding:4px 0 7px;letter-spacing:.07em}#dashboardModal.sn-admin-mode .sn-dashboard-actions{grid-column:2;grid-row:1}#dashboardModal.sn-admin-mode .sn-dashboard-title{grid-column:1;grid-row:1}}
 </style>
+<style id="sn-workspace-names-20261217">
+#dashboardModal #snWorkspaceType[hidden]{display:none!important}
+#dashboardModal.sn-named-workspace .dialog-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:12px;background:#fff}
+#dashboardModal.sn-named-workspace .sn-dashboard-title{position:relative;padding-left:44px;min-width:0;justify-self:start}
+#dashboardModal.sn-named-workspace .sn-admin-brand-mark{display:block;width:34px;height:34px;position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:8px}
+#dashboardModal.sn-named-workspace #dashRole{display:none}
+#dashboardModal.sn-named-workspace #dashTitle{font-size:clamp(15px,1.7vw,21px);margin:0;color:#102f40;white-space:nowrap;letter-spacing:-.03em}
+#dashboardModal.sn-named-workspace .sn-dashboard-actions{justify-self:end}
+#dashboardModal.sn-named-workspace .sn-admin-center-title{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;min-width:0;padding:4px 0;color:#09394c}
+#dashboardModal.sn-named-workspace #snWorkspaceType{font-size:10px;line-height:1.35;letter-spacing:.11em;font-weight:800;color:#08747c}
+#dashboardModal.sn-named-workspace #snWorkspaceName{font-size:clamp(19px,2.4vw,32px);line-height:1.17;font-weight:800;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dashboardModal.sn-named-workspace .dash-side [data-panel="__logout"]{display:none!important}
+#dashboardModal .sn-workspace-name-form{padding:18px;margin:0 0 16px}
+#dashboardModal .sn-workspace-name-form h3{margin:0 0 6px}
+#dashboardModal .sn-workspace-name-form label{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+#dashboardModal .sn-workspace-name-form label span{font-size:14px;font-weight:700;color:#173b4c}
+#dashboardModal .sn-workspace-name-form input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #b9cdd4;border-radius:9px;padding:10px 12px;color:#173b4c;background:#fff;font:inherit}
+#dashboardModal .sn-workspace-name-form [data-name-msg]{margin:8px 0 0;color:#126766}
+@media(min-width:801px){#dashboardModal.sn-named-workspace .dialog-top{min-height:74px}}
+@media(max-width:900px){#dashboardModal.sn-named-workspace .dialog-top{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}#dashboardModal.sn-named-workspace .sn-dashboard-title{grid-row:1;grid-column:1}#dashboardModal.sn-named-workspace .sn-dashboard-actions{grid-row:1;grid-column:2}#dashboardModal.sn-named-workspace .sn-admin-center-title{grid-row:2;grid-column:1/-1;width:100%;padding:5px 0}#dashboardModal.sn-named-workspace #snWorkspaceName{font-size:clamp(20px,4.5vw,28px)}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -1600,7 +1621,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
   <div class="dialog large">
     <div class="dialog-top">
       <div class="sn-dashboard-title"><img class="sn-admin-brand-mark" src="/skippernow-icon.svg" alt="" aria-hidden="true"><small id="dashRole" data-i18n="dash.clientEyebrow">ESPACE CLIENT</small><h2 id="dashTitle" data-i18n="dash.clientTitle">Mon espace</h2></div>
-      <div id="snAdminCenterTitle" class="sn-admin-center-title" role="heading" aria-level="1">ADMINISTRATION</div>
+      <div id="snAdminCenterTitle" class="sn-admin-center-title" role="heading" aria-level="1"><span id="snWorkspaceType" hidden></span><span id="snWorkspaceName">ADMINISTRATION</span></div>
       <div class="sn-dashboard-actions">
         <button id="dashLogoutTop" class="sn-admin-logout" type="button" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 012 2v14a2 2 0 01-2 2h-7"/></svg><span data-i18n="dash.logout">Se déconnecter</span></button>
         <button class="close" data-close="dashboardModal" type="button" aria-label="Fermer">×</button>
@@ -1633,7 +1654,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261217-provider-v3" defer></script>
 <script src="/business-verification.js?v=20261217-provider-v3" defer></script>
-<script src="/main-parts/part-05.js?v=20261217-admin-title" defer></script>
+<script src="/main-parts/part-05.js?v=20261217-workspace-names" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
 <script src="/main-parts/part-07.js?v=20261217-admin-control" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
@@ -1641,7 +1662,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>
 
 <script src="/home-choice-router.js?v=20261216-search-v1" defer></script>
-<script src="/agency-dashboard-v1.js?v=20261216-agency-v3" defer></script>
+<script src="/agency-dashboard-v1.js?v=20261217-workspace-names" defer></script>
 <script src="/owner-calendar.js?v=20261214-fleet-overview-v2" defer></script>
 <script src="/service-flow.js?v=20261214-refined-home-v4" defer></script>
 <script src="/provider-dashboard-v2.js?v=20261217-provider-v3" defer></script>

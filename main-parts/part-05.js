@@ -642,11 +642,11 @@ async function openDashboard(initialPanel){
   const roleEyebrow = role==="admin" ? "dash.adminEyebrow" : ["skipper","provider"].includes(role) ? "dash.proEyebrow" : "dash.clientEyebrow";
   const roleTitle = role==="admin" ? "dash.adminTitle" : ["skipper","provider"].includes(role) ? "dash.proTitle" : "dash.clientTitle";
   document.querySelector("#dashRole").textContent = role==="admin"?saleText("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN"):t(roleEyebrow);
-  document.querySelector("#dashTitle").textContent = role==="admin"?"SkipperNow":t(roleTitle);
-  const adminCenterTitle=document.getElementById("snAdminCenterTitle");if(adminCenterTitle)adminCenterTitle.textContent=saleText("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN");
+  document.querySelector("#dashTitle").textContent = "SkipperNow";
+  snUpdateWorkspaceHeading(role==="admin"?"overview":initialPanel);
 
   const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
-  modal.classList.toggle("sn-admin-mode",role==="admin");modal.classList.toggle("sn-pro-mode",["provider","skipper"].includes(role));top.hidden=role!=="admin"&&!["provider","skipper"].includes(role);
+  modal.classList.toggle("sn-admin-mode",role==="admin");modal.classList.toggle("sn-pro-mode",["provider","skipper"].includes(role));top.hidden=false;
   if(role==="admin"){
     const panel=typeof initialPanel==="string"?initialPanel:(modal.classList.contains("open")?modal.querySelector(".dash-side button.active")?.dataset.panel:"overview");
     document.getElementById("dashboardBody").innerHTML='<div class="empty-note" role="status">'+esc(t("dash.loading"))+'</div>';
@@ -701,7 +701,26 @@ function dashboardAccountHtml(p){
     ${completion !== null ? `<div class="dash-account-progress"><strong>${esc(c.progress)} · ${completion}%</strong><progress max="100" value="${completion}" aria-label="${esc(c.progress)}"></progress><p>${esc(c.hint)}</p></div>` : ""}
   </section>`;
 }
+function snWorkspaceName(p,metadata,state,panel){
+  const clean=v=>typeof v==="string"?v.trim().slice(0,200):"";
+  if(p?.role==="admin")return "";
+  if(panel==="agency"&&clean(state?.agencyName))return clean(state.agencyName);
+  return clean(metadata?.sn_business_name)||clean(state?.legalName)||clean(p?.full_name)||saleText("Mon espace","My workspace","Mi espacio");
+}
+function snUpdateWorkspaceHeading(panel){
+  const p=currentProfile;if(!p)return;
+  const nameEl=document.getElementById("snWorkspaceName"),typeEl=document.getElementById("snWorkspaceType");if(!nameEl||!typeEl)return;
+  const state=typeof snUnifiedState!=="undefined"&&snUnifiedState?.id===currentUser?.id?snUnifiedState:null;
+  const l=saleText,admin=p.role==="admin";
+  const fleet=panel==="boats"||String(panel||"").startsWith("owner-")||(!state?.professional&&state?.rental&&["activities","profile"].includes(panel));
+  const type=panel==="agency"?l("ESPACE AGENCE","AGENCY WORKSPACE","ESPACIO AGENCIA"):fleet?l("ESPACE PROPRIÉTAIRE","OWNER WORKSPACE","ESPACIO PROPIETARIO"):p.role==="skipper"||p.provider_activity==="skipper"?l("ESPACE SKIPPER","SKIPPER WORKSPACE","ESPACIO PATRÓN"):p.role==="provider"?l("ESPACE PRESTATAIRE","SERVICE PROVIDER WORKSPACE","ESPACIO PRESTADOR"):l("ESPACE CLIENT","CLIENT WORKSPACE","ESPACIO CLIENTE");
+  const name=admin?l("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN"):snWorkspaceName(p,currentUser?.user_metadata,state,panel);
+  typeEl.hidden=admin;typeEl.textContent=admin?"":type;nameEl.textContent=name;nameEl.title=name;
+  document.getElementById("dashboardModal")?.classList.toggle("sn-named-workspace",!admin);
+}
+function snSetAgencyHeading(context,owner){if(currentUser?.id!==owner||snUnifiedState?.id!==owner||!document.querySelector('.dash-side [data-panel="agency"].active'))return;snUnifiedState.agencyName=context?.name||"";snUpdateWorkspaceHeading("agency");}
 function refreshDashboardIdentity(panel){
+  snUpdateWorkspaceHeading(panel);
   const identity = document.querySelector("#dashAccountIdentity");
   if(identity) identity.innerHTML = dashboardAccountHtml(currentProfile);
   const nav = [...document.querySelectorAll(".dash-side [data-panel]")].find(btn=>btn.dataset.panel === panel);
@@ -721,7 +740,7 @@ function dashShell(navItems, activePanel){
     <aside class="dash-side"${admin||unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
       ${admin?`<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div>`:""}
       ${rows}
-      ${admin||(unified&&["provider","skipper"].includes(currentProfile?.role))?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
+      ${admin||unified?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
     </aside>
     <section class="dash-main"><div class="sn-admin-panelbar"><h3 class="dash-panel-heading" id="dashPanelHeading">${esc(navItems.find(n=>n.id===activePanel)?.label || "")}</h3>${admin?`<button type="button" id="snAdminRefresh" class="sn-admin-refresh">${NAV_ICONS.refunds}<span>${esc(snLabel("Actualiser","Refresh","Actualizar"))}</span></button>`:""}</div><div id="dashMain"></div></section>
   </div>`;
@@ -766,7 +785,7 @@ async function logout(){
     document.getElementById("adminDetailBackdrop")?.remove();
     document.getElementById("dashboardBody").replaceChildren();
     if(typeof snAdminListStates!=="undefined")snAdminListStates.clear();
-    document.getElementById("dashboardModal").classList.remove("sn-admin-mode","sn-pro-mode");if(top)top.hidden=true;refreshAccountButton();
+    document.getElementById("dashboardModal").classList.remove("sn-admin-mode","sn-pro-mode","sn-named-workspace");if(top)top.hidden=true;refreshAccountButton();
   }catch(error){alert(saleText("Déconnexion impossible. Réessayez.","Unable to sign out. Please try again.","No se pudo cerrar sesión."));}
   finally{snLogoutBusy=false;if(top)top.disabled=false;}
 }
@@ -813,7 +832,7 @@ async function renderUnifiedDashboard(initialPanel="activities"){
   if(!currentUser || !currentProfile || currentProfile.role==="admin")return;
   const id=currentUser.id, p=currentProfile;
   const professional=["skipper","provider"].includes(p.role);
-  const [ownBoats,agencyCtx]=await Promise.all([db.from("boats").select("id").eq("client_id",id).in("listing_type",["rental","both"]).limit(1),window.snAgencyDashboard?.context().catch(()=>({}))||Promise.resolve({})]);
+  const [ownBoats,agencyCtx,business]=await Promise.all([db.from("boats").select("id").eq("client_id",id).in("listing_type",["rental","both"]).limit(1),window.snAgencyDashboard?.context().catch(()=>({}))||Promise.resolve({}),db.from("business_verification_requests").select("kind,legal_name").eq("owner_id",id).order("created_at",{ascending:false}).limit(1)]);
   // Preserve former owners' booking history even when they no longer list a boat.
   const history=professional ? {data:[]} : await db.from("missions").select("id").eq("skipper_id",id).limit(1);
   if(currentUser?.id!==id)return;
@@ -821,11 +840,12 @@ async function renderUnifiedDashboard(initialPanel="activities"){
   const legacy=metadata.account_type==="owner" || Boolean(metadata.home_port && metadata.role==="client") || p.provider_activity==="boat_rental_pro";
   const forced=Boolean(ownBoats.data?.length||history.data?.length);
   const rental=forced||metadata.sn_rental_workspace===true||(metadata.sn_rental_workspace!==false&&legacy);
-  snUnifiedState={id,professional,proCenter:professional&&p.provider_activity!=="boat_rental_pro"&&!p.suspended,provider:p.role==="provider",rental,forced,agency:Boolean(agencyCtx?.owner_id||ownBoats.data?.length),agencyEligible:Boolean(ownBoats.data?.length),loadError:ownBoats.error||history.error};
+  snUnifiedState={id,agencyName:agencyCtx?.name||"",legalName:!business.error&&business.data?.[0]?.kind==="company"?business.data[0].legal_name:"",professional,proCenter:professional&&p.provider_activity!=="boat_rental_pro"&&!p.suspended,provider:p.role==="provider",rental,forced,agency:Boolean(agencyCtx?.owner_id||ownBoats.data?.length),agencyEligible:Boolean(ownBoats.data?.length),loadError:ownBoats.error||history.error};
   const nav=snUnifiedNav(snUnifiedState);
   const panel=nav.some(x=>x.id===initialPanel)?initialPanel:"activities";
   document.querySelector("#dashRole").textContent=snLabel("COMPTE SKIPPERNOW","SKIPPERNOW ACCOUNT","CUENTA SKIPPERNOW");
-  document.querySelector("#dashTitle").textContent=snLabel("Mon espace SkipperNow","My SkipperNow workspace","Mi espacio SkipperNow");
+  document.querySelector("#dashTitle").textContent="SkipperNow";
+  snUpdateWorkspaceHeading(panel);
   document.querySelector("#dashboardBody").innerHTML=dashShell(nav,panel);
   bindDashNav(renderUnifiedPanel);
   await renderUnifiedPanel(panel);
@@ -839,7 +859,7 @@ async function renderUnifiedPanel(panel){
     const h=document.createElement("h3");h.id="dashPanelHeading";h.className="dash-panel-heading";main.before(h);
   }
   refreshDashboardIdentity(panel);
-  const logoutTop=document.getElementById("dashLogoutTop");if(logoutTop)logoutTop.hidden=panel!=="agency"&&!snUnifiedState.professional;
+  const logoutTop=document.getElementById("dashLogoutTop");if(logoutTop)logoutTop.hidden=false;
   main.closest(".dash-main")?.scrollTo({top:0});
   if(panel==="provider-center")return window.snProviderCenter?.open()||renderUnifiedActivities(main);
   if(panel==="customer-reviews"){main.innerHTML=`<section class="sn-pro-review-panel"><div class="sn-pro-review-summary"><div><h2>${esc(snLabel("Vos avis clients","Your customer reviews","Tus opiniones de clientes"))}</h2><p class="muted">${esc(snLabel("Les avis laissés après une prestation terminée sont visibles sur votre profil public.","Reviews after a completed job are visible on your public profile.","Las opiniones tras un servicio finalizado aparecen en tu perfil público."))}</p></div><strong>★ ${esc(currentProfile.rating_count?Number(currentProfile.rating).toFixed(1)+"/5":"—")}<small>${esc(String(currentProfile.rating_count||0))} ${esc(t("profile.reviews"))}</small></strong></div><div id="snProReviews" aria-live="polite">${esc(t("dash.loading"))}</div></section>`;return loadProfileReviews(currentUser.id,main.querySelector("#snProReviews"));}
@@ -848,9 +868,16 @@ async function renderUnifiedPanel(panel){
   if(panel==="activities")return renderUnifiedActivities(main);
   if(panel==="requests")return renderClientPanel("requests",true);
   if(panel==="quotes"||panel==="messages"||panel==="support")return renderClientPanel(panel);
-  if(panel==="profile")return snUnifiedState.professional?renderProPanel(panel):renderClientPanel(panel);
+  if(panel==="profile"){await (snUnifiedState.professional?renderProPanel(panel):renderClientPanel(panel));if(main.isConnected&&snUnifiedState?.id===currentUser?.id&&document.querySelector('.dash-side [data-panel="profile"].active'))snMountWorkspaceNameForm(main);return;}
   if(panel==="boats"||panel.startsWith("owner-"))return renderOwnerPanel(panel);
   if(snUnifiedState.professional){await renderProPanel(panel==="pro-requests"?"requests":panel);refreshDashboardIdentity(panel);}
+}
+function snMountWorkspaceNameForm(main){
+  if(main.querySelector("#snWorkspaceNameForm"))return;
+  const l=saleText,form=document.createElement("form"),owner=currentUser?.id;if(!owner)return;
+  form.id="snWorkspaceNameForm";form.className="sn-workspace-name-form request-card";
+  form.innerHTML=`<h3>${esc(l("Nom commercial ou entreprise","Business or trading name","Nombre comercial o empresa"))}</h3><p class="muted">${esc(l("Ce nom personnalise l’en-tête de votre espace. Il ne modifie pas votre identité professionnelle vérifiée ni votre profil public.","This name personalizes your workspace header. It does not change your verified professional identity or public profile.","Este nombre personaliza la cabecera de tu espacio. No cambia tu identidad profesional verificada ni tu perfil público."))}</p><label><span>${esc(l("Nom de l’entreprise (facultatif)","Company name (optional)","Nombre de la empresa (opcional)"))}</span><input name="business_name" maxlength="200" value="${esc(currentUser?.user_metadata?.sn_business_name||"")}" placeholder="${esc(l("Nom de votre entreprise","Your business name","Nombre de tu empresa"))}"></label><button type="submit" class="small-btn fill">${esc(l("Enregistrer le nom","Save name","Guardar nombre"))}</button><p role="status" aria-live="polite" data-name-msg></p>`;
+  main.prepend(form);form.addEventListener("submit",async e=>{e.preventDefault();if(currentUser?.id!==owner)return;const button=form.querySelector("button"),msg=form.querySelector("[data-name-msg]");button.disabled=true;msg.textContent="";try{const {data,error}=await db.auth.updateUser({data:{sn_business_name:form.elements.business_name.value.trim()}});if(error)throw error;if(currentUser?.id!==owner||!form.isConnected)return;if(data?.user)currentUser=data.user;snUpdateWorkspaceHeading(document.querySelector(".dash-side button.active")?.dataset.panel);msg.textContent=l("Nom enregistré.","Name saved.","Nombre guardado.");}catch(error){if(form.isConnected)msg.textContent=friendlyError(error);}finally{button.disabled=false;}});
 }
 async function snSetRentalWorkspace(enabled,button){
   if(!currentUser||snUnifiedState?.id!==currentUser.id)return;
