@@ -105,32 +105,33 @@ function bindExcursionsForm(current){
 
 async function renderAdminDashboard(initialPanel="overview"){
   const body = document.querySelector("#dashboardBody");
+  const groupPilot=saleText("PILOTAGE","MANAGEMENT","DIRECCIÓN"),groupOps=saleText("OPÉRATIONS","OPERATIONS","OPERACIONES"),groupNetwork=saleText("RÉSEAU & FLOTTE","NETWORK & FLEET","RED Y FLOTA"),groupWeb=saleText("SITE & CONTENU","SITE & CONTENT","WEB Y CONTENIDO");
   const navItems=[
-    {id:"overview", label:t("dash.navOverview"), group:t("dash.groupActivity")},
-    {id:"ceo", label:saleText("Pilotage CEO","CEO dashboard","Panel CEO"), group:t("dash.groupActivity")},
-    {id:"alerts", label:saleText("Centre d’alertes","Alert centre","Centro de alertas"), group:t("dash.groupActivity")},
-    {id:"market", label:saleText("Statistiques commerciales","Commercial analytics","Estadísticas comerciales"), group:t("dash.groupActivity")},
-    {id:"commercial", label:saleText("Suivi commercial","Commercial follow-up","Seguimiento comercial"), group:t("dash.groupActivity")},
-    {id:"traffic", label:t("dash.navTraffic"), group:t("dash.groupActivity")},
-    {id:"forms", label:t("dash.navForms"), group:t("dash.groupActivity")},
-    {id:"missions", label:t("dash.navMissions"), group:t("dash.groupActivity")},
-    {id:"directRequests", label:saleText("Demandes aux prestataires","Provider requests","Solicitudes a profesionales"), group:t("dash.groupActivity")},
-    {id:"messages", label:t("dash.navMessages"), group:t("dash.groupActivity")},
+    {id:"overview", label:saleText("Vue d’ensemble","Overview","Resumen"), group:groupPilot},
+    {id:"ceo", label:saleText("Pilotage CEO","CEO dashboard","Panel CEO"), group:groupPilot},
+    {id:"alerts", label:saleText("Centre d’alertes","Alert centre","Centro de alertas"), group:groupPilot},
+    {id:"market", label:saleText("Statistiques commerciales","Commercial analytics","Estadísticas comerciales"), group:groupPilot},
+    {id:"commercial", label:saleText("Suivi commercial","Commercial follow-up","Seguimiento comercial"), group:groupPilot},
+    {id:"traffic", label:t("dash.navTraffic"), group:groupPilot},
+    {id:"forms", label:t("dash.navForms"), group:groupOps},
+    {id:"missions", label:t("dash.navMissions"), group:groupOps},
+    {id:"directRequests", label:saleText("Demandes aux prestataires","Provider requests","Solicitudes a profesionales"), group:groupOps},
+    {id:"messages", label:t("dash.navMessages"), group:groupOps},
     {id:"payments", label:t("dash.navPayments"), group:t("dash.groupFinance")},
     {id:"rentalFinance", label:saleText("Finances locations","Rental finances","Finanzas alquileres"), group:t("dash.groupFinance")},
     {id:"payouts", label:t("dash.navPayouts"), group:t("dash.groupFinance")},
     {id:"refunds", label:t("dash.navRefunds"), group:t("dash.groupFinance")},
     {id:"disputes", label:t("dash.navDisputes"), group:t("dash.groupFinance")},
     {id:"commissions", label:t("dash.navCommissions"), group:t("dash.groupFinance")},
-    {id:"users", label:t("dash.navUsers"), group:t("dash.groupAccounts")},
-    {id:"boats", label:saleText("Bateaux et annonces","Boats and listings","Barcos y anuncios"), group:t("dash.groupAccounts")},
-    {id:"business-reviews",label:saleText("Vérifications professionnelles","Professional verifications","Verificaciones profesionales"),group:t("dash.groupAccounts")},
+    {id:"users", label:t("dash.navUsers"), group:groupNetwork},
+    {id:"boats", label:saleText("Bateaux et annonces","Boats and listings","Barcos y anuncios"), group:groupNetwork},
+    {id:"business-reviews",label:saleText("Vérifications professionnelles","Professional verifications","Verificaciones profesionales"),group:groupNetwork},
 
-    {id:"nucReviews", label:"⚓ Contrôle NUC",group:t("dash.groupAccounts")},
-    {id:"content", label:t("dash.navContent"), group:t("dash.groupContent")},
-    {id:"hero", label:t("dash.navHero"), group:t("dash.groupContent")},
-    {id:"destinations", label:t("dash.navDestinations"), group:t("dash.groupContent")},
-    {id:"activities", label:t("dash.navActivities"), group:t("dash.groupContent")}
+    {id:"nucReviews", label:"⚓ Contrôle NUC",group:groupNetwork},
+    {id:"content", label:t("dash.navContent"), group:groupWeb},
+    {id:"hero", label:t("dash.navHero"), group:groupWeb},
+    {id:"destinations", label:t("dash.navDestinations"), group:groupWeb},
+    {id:"activities", label:t("dash.navActivities"), group:groupWeb}
   ];
   const panel=navItems.some(n=>n.id===initialPanel)?initialPanel:"overview";
   body.innerHTML=dashShell(navItems,panel);
@@ -636,7 +637,7 @@ async function renderAdminPanel(panel){
   const byId = profilesById(profiles);
   adminMissionsCache = missions;
   const pending = profiles.filter(snAdminPendingProfile);
-  const activeMissions = missions.filter(m => !["cancelled","completed"].includes(m.status));
+  const activeMissions = missions.filter(m => !["cancelled","completed","declined","rejected"].includes(m.status));
   const heldFunds = missions.filter(m => ["paid","payout_ready"].includes(m.payment_status)).reduce((s,m)=>s+Number(m.amount_cents||0),0);
   const toPayout = missions.filter(m => m.payment_status === "payout_ready");
   const revenue = missions.filter(m => ["paid","transferred","payout_ready"].includes(m.payment_status)).reduce((s,m)=> s + Number(m.platform_fee_cents||0), 0);
@@ -660,28 +661,50 @@ async function renderAdminPanel(panel){
       {panel:"payouts",label:saleText("Virements à traiter","Payouts to process","Transferencias pendientes"),count:toPayout.length,kind:"warn",icon:NAV_ICONS.payouts},
       {panel:"disputes",label:saleText("Litiges ouverts","Open disputes","Disputas abiertas"),count:openDisputes,kind:"danger",icon:NAV_ICONS.disputes}
     ];
+    const l=saleText;
+    const dateKey=date=>{const d=new Date(date);return Number.isFinite(d.getTime())?[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-"):"";};
+    const today=new Date(),days=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-6+i);return {key:dateKey(d),label:d.toLocaleDateString(currentLang,{weekday:"short",day:"numeric"})};});
+    const counts=(rows)=>{const map=new Map(days.map(d=>[d.key,0]));for(const row of rows){if(!row.created_at)continue;const key=dateKey(row.created_at);if(map.has(key))map.set(key,map.get(key)+1);}return map;};
+    const missionDays=counts(missions),accountDays=counts(profiles);
+    const maxDay=Math.max(1,...missionDays.values(),...accountDays.values());
+    const totalDays=map=>Array.from(map.values()).reduce((a,b)=>a+b,0);
+    const actionCount=actions.reduce((sum,a)=>sum+a.count,0);
+    const metric=(panel,icon,title,value,sub,tone="")=>`<button type="button" class="sn-control-metric ${tone}" data-admin-panel="${panel}"><span class="sn-control-metric-head"><span>${esc(title)}</span><i>${icon}</i></span><strong>${esc(value)}</strong><small>${esc(sub)}</small><span class="sn-control-metric-arrow" aria-hidden="true">↗</span></button>`;
+    const shortcut=(panel,icon,title)=>`<button class="sn-control-shortcut" type="button" data-admin-panel="${panel}">${icon}<span>${esc(title)}</span><span aria-hidden="true">→</span></button>`;
+    const latest=missions.slice(0,5);
     main.innerHTML = `
-      <section class="sn-admin-triage" aria-label="${esc(saleText("À traiter","Needs attention","Por atender"))}"><h4>${esc(saleText("À traiter","Needs attention","Por atender"))}</h4>
-        <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}" ${a.userFilter?'data-admin-user-filter="pending"':""}><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
-      </section>
-      <button type="button" class="sn-ceo-shortcut" data-admin-panel="alerts"><span>${NAV_ICONS.alerts}<strong>${esc(saleText("Centre d’alertes","Alert centre","Centro de alertas"))}</strong><small>${esc(saleText("Demandes sans réponse, paiements et validations","Unanswered requests, payments and approvals","Solicitudes sin respuesta, pagos y validaciones"))}</small></span><span aria-hidden="true">→</span></button>
-      <button type="button" class="sn-ceo-shortcut" data-admin-panel="ceo"><span>${NAV_ICONS.ceo} <strong>${esc(saleText("Pilotage CEO","CEO dashboard","Panel CEO"))}</strong><small>${esc(saleText("Évolution mensuelle, commissions et virements","Monthly evolution, commissions and transfers","Evolución mensual, comisiones y transferencias"))}</small></span><span aria-hidden="true">→</span></button>
-      <div class="priority-queue">
-        <div class="priority-queue-head">${NAV_ICONS.disputes}${esc(t("dash.priorityQueueTitle"))}${priorityItems.length?`<span class="count-pill">${priorityItems.length}</span>`:""}</div>
-        ${priorityItems.length ? priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}" ${it.type==="validation"?'data-admin-user-filter="pending"':""}><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join("") : `<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi kpi--good" tabindex="0" role="button" data-admin-panel="missions"><div class="kpi-top"><span>${esc(saleText("Prestations terminées depuis la création","Completed jobs since launch","Servicios terminados desde el inicio"))}</span><span class="kpi-icon">${NAV_ICONS.missions}</span></div><strong>${completedTotal}</strong><div class="kpi-trend">${esc(saleText("Toutes dates confondues","All-time total","Total histórico"))}</div></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="missions"><div class="kpi-top"><span>${esc(t("dash.kpiActiveMissions"))}</span><span class="kpi-icon">${NAV_ICONS.missions}</span></div><strong>${activeMissions.length}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="payments"><div class="kpi-top"><span>${esc(t("dash.kpiHeldFunds"))}</span><span class="kpi-icon">${NAV_ICONS.payments}</span></div><strong>${money(heldFunds)}</strong></div>
-        <div class="kpi ${toPayout.length?'kpi--warn':''}" tabindex="0" role="button" data-admin-panel="payouts"><div class="kpi-top"><span>${esc(t("dash.kpiToPayout"))}</span><span class="kpi-icon">${NAV_ICONS.payouts}</span></div><strong>${toPayout.length}</strong></div>
-        <div class="kpi kpi--good" tabindex="0" role="button" data-admin-panel="commissions"><div class="kpi-top"><span>${esc(t("dash.kpiPlatformRevenue"))}</span><span class="kpi-icon">${NAV_ICONS.commissions}</span></div><strong>${money(revenue)}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="users"><div class="kpi-top"><span>${esc(t("dash.kpiNewUsers"))}</span><span class="kpi-icon">${NAV_ICONS.users}</span></div><strong>${newUsers}</strong><div class="kpi-trend">${esc(t("dash.kpiTrendWeek"))}</div></div>
-        <div class="kpi ${openDisputes?'kpi--danger':''}" tabindex="0" role="button" data-admin-panel="disputes"><div class="kpi-top"><span>${esc(t("dash.kpiOpenDisputes"))}</span><span class="kpi-icon">${NAV_ICONS.disputes}</span></div><strong>${openDisputes}</strong></div>
-      </div>
-      <div class="dash-section-title">${NAV_ICONS.users}${esc(t("dash.navValidations"))} (${pending.length})</div>
-      ${pending.length ? pending.map(p=>profileCard(p)).join("") : `<div class="empty-note">—</div>`}`;
-    bindProfileActions();
+      <div class="sn-control-home">
+        <div class="sn-control-intro"><div><h2>${esc(l("Votre activité en un coup d’œil","Your business at a glance","Tu actividad de un vistazo"))}</h2><p>${esc(today.toLocaleDateString(currentLang,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}</p></div><div class="sn-control-updated"><span></span>${esc(l("Actualisé à","Updated at","Actualizado a las"))} ${esc(today.toLocaleTimeString(currentLang,{hour:"2-digit",minute:"2-digit"}))}</div></div>
+        <div class="sn-control-metrics">
+           ${metric("commissions",NAV_ICONS.commissions,l("Commissions plateforme","Platform commissions","Comisiones de plataforma"),money(revenue),l("Missions payées · cumul","Paid jobs · total","Servicios pagados · total"),"sn-metric-primary")}
+           ${metric("missions",NAV_ICONS.missions,l("Prestations terminées","Completed jobs","Servicios terminados"),completedTotal,l("Depuis le lancement","Since launch","Desde el inicio"))}
+           ${metric("missions",NAV_ICONS.requests,l("Missions actives","Active jobs","Servicios activos"),activeMissions.length,l("Hors clôturées et refusées","Excludes closed and declined","Sin cerradas ni rechazadas"))}
+           ${metric("users",NAV_ICONS.users,l("Nouveaux comptes","New accounts","Nuevas cuentas"),newUsers,l("7 derniers jours","Last 7 days","Últimos 7 días"))}
+        </div>
+        <section class="sn-control-section sn-control-actions"><div class="sn-control-section-head"><div><h3>${esc(l("Priorités opérationnelles","Operational priorities","Prioridades operativas"))}</h3><span class="sn-control-sub">${esc(l("Demandes, validations et paiements","Requests, verifications and payments","Solicitudes, verificaciones y pagos"))}</span></div><button type="button" class="sn-control-link" data-admin-panel="alerts">${esc(l("Centre d’alertes","Alert centre","Centro de alertas"))} →</button></div>
+          <div class="sn-admin-triage-grid">${actions.map(a=>`<button type="button" class="sn-admin-task ${a.count?a.kind:""}" data-admin-panel="${a.panel}" ${a.userFilter?'data-admin-user-filter="pending"':""}><span class="sn-admin-task-icon">${a.icon}</span><strong>${a.count}</strong><span>${esc(a.label)}</span></button>`).join("")}</div>
+          ${actionCount===0?'<p class="sn-control-clear">'+esc(l("Aucune priorité dans ces quatre catégories.","No pending items in these four categories.","Sin pendientes en estas cuatro categorías."))+'</p>':""}
+        </section>
+        <div class="sn-control-columns">
+          <section class="sn-control-section sn-control-chart"><div class="sn-control-section-head"><div><h3>${esc(l("Évolution de l’activité","Activity trends","Evolución de actividad"))}</h3><span class="sn-control-sub">${esc(l("7 jours calendaires · aujourd’hui inclus","7 calendar days · includes today","7 días naturales · incluye hoy"))}</span></div><button type="button" class="sn-control-link" data-admin-panel="market">${esc(l("Statistiques","Analytics","Estadísticas"))} →</button></div>
+            <div class="sn-control-legend"><span><i></i>${esc(l("Demandes","Requests","Solicitudes"))} <b>${totalDays(missionDays)}</b></span><span><i></i>${esc(l("Comptes","Accounts","Cuentas"))} <b>${totalDays(accountDays)}</b></span></div>
+            <div class="sn-control-bars" role="group" aria-label="${esc(l("Demandes et comptes par jour","Requests and accounts by day","Solicitudes y cuentas por día"))}">${days.map(d=>{const m=missionDays.get(d.key),a=accountDays.get(d.key);return `<div class="sn-control-day" title="${esc(d.label+" : "+m+" "+l("demandes","requests","solicitudes")+" · "+a+" "+l("comptes","accounts","cuentas"))}"><div class="sn-control-bar-pair"><div><span>${m}</span><i style="--pct:${m/maxDay*100}%"></i></div><div><span>${a}</span><i style="--pct:${a/maxDay*100}%"></i></div></div><small>${esc(d.label)}</small></div>`;}).join("")}</div>
+          </section>
+          <section class="sn-control-section"><div class="sn-control-section-head"><div><h3>${esc(l("Trésorerie des prestations","Service payments","Tesorería de servicios"))}</h3><span class="sn-control-sub">${esc(l("Montants des missions","Job amounts","Importes de servicios"))}</span></div></div>
+            <button type="button" class="sn-control-finance" data-admin-panel="payments"><span>${esc(t("dash.kpiHeldFunds"))}</span><strong>${esc(money(heldFunds))}</strong><span aria-hidden="true">→</span></button>
+            <button type="button" class="sn-control-finance" data-admin-panel="payouts"><span>${esc(l("Virements à traiter","Pending payouts","Transferencias pendientes"))}</span><strong>${toPayout.length}</strong><span aria-hidden="true">→</span></button>
+            ${shortcut("ceo",NAV_ICONS.ceo,l("Pilotage CEO","CEO dashboard","Panel CEO"))}
+            ${shortcut("rentalFinance",NAV_ICONS.rentalFinance,l("Finances locations","Rental finances","Finanzas alquileres"))}
+          </section>
+        </div>
+        <div class="sn-control-columns">
+          <section class="sn-control-section"><div class="sn-control-section-head"><h3>${esc(l("Dernières demandes","Latest requests","Últimas solicitudes"))}</h3><button class="sn-control-link" type="button" data-admin-panel="missions">${esc(l("Toutes les demandes","All requests","Todas las solicitudes"))} →</button></div>
+            ${latest.length?latest.map(m=>`<button class="sn-control-recent" type="button" data-admin-detail="mission" data-admin-id="${esc(m.id)}"><span><strong>${esc(m.boat_type||l("Prestation nautique","Marine service","Servicio náutico"))}</strong><small>${esc(m.port||"—")} · ${esc(adminDate(m.created_at))}</small></span><span class="status-pill ${statusPillClass(m.status)}">${esc(t("status."+(m.status||"pending")))}</span><span aria-hidden="true">→</span></button>`).join(""):'<p class="sn-control-sub">'+esc(l("Aucune demande enregistrée.","No requests recorded.","No hay solicitudes registradas."))+'</p>'}
+          </section>
+          <section class="sn-control-section"><div class="sn-control-section-head"><h3>${esc(t("dash.priorityQueueTitle"))}</h3></div>${priorityItems.length?priorityItems.map(it=>`<div class="priority-row" tabindex="0" role="button" data-admin-panel="${it.type==="validation"?"users":it.type==="dispute"?"disputes":"payouts"}" ${it.type==="validation"?'data-admin-user-filter="pending"':""}><span class="pr-dot ${it.level}"></span><div class="pr-body"><div class="pr-title">${esc(it.title)}</div><div class="pr-sub">${esc(it.sub)}</div></div></div>`).join(""):`<div class="priority-empty">${esc(t("dash.priorityEmpty"))}</div>`}
+          </section>
+        </div>
+      </div>`;
   }else if(panel === "traffic"){
     // Les statistiques sont agrégées côté serveur par la RPC admin
     // get_traffic_stats() : le dashboard ne télécharge plus toute la table

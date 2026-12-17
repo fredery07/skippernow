@@ -641,8 +641,8 @@ async function openDashboard(initialPanel){
   const role = currentProfile.role;
   const roleEyebrow = role==="admin" ? "dash.adminEyebrow" : ["skipper","provider"].includes(role) ? "dash.proEyebrow" : "dash.clientEyebrow";
   const roleTitle = role==="admin" ? "dash.adminTitle" : ["skipper","provider"].includes(role) ? "dash.proTitle" : "dash.clientTitle";
-  document.querySelector("#dashRole").textContent = t(roleEyebrow);
-  document.querySelector("#dashTitle").textContent = t(roleTitle);
+  document.querySelector("#dashRole").textContent = role==="admin"?saleText("ADMINISTRATION","ADMINISTRATION","ADMINISTRACIÓN"):t(roleEyebrow);
+  document.querySelector("#dashTitle").textContent = role==="admin"?saleText("SkipperNow · Centre de pilotage","SkipperNow · Control center","SkipperNow · Centro de control"):t(roleTitle);
 
   const modal=document.getElementById("dashboardModal"),top=document.getElementById("dashLogoutTop");
   modal.classList.toggle("sn-admin-mode",role==="admin");modal.classList.toggle("sn-pro-mode",["provider","skipper"].includes(role));top.hidden=role!=="admin"&&!["provider","skipper"].includes(role);
@@ -681,6 +681,7 @@ const NAV_ICONS = {
 };
 function dashboardAccountHtml(p){
   if(!p) return "";
+  if(p.role==="admin"){const name=p.full_name||currentUser?.email||"SkipperNow";return `<div class="sn-admin-identity"><span class="sn-admin-identity-avatar" aria-hidden="true">${esc(name.slice(0,1).toUpperCase())}</span><div><strong title="${esc(name)}">${esc(name)}</strong><small>${esc(saleText("Administrateur","Administrator","Administrador"))}</small></div></div>`;}
   const copy = ({fr:{current:"Compte connecté",client:"Client",skipper:"Skipper",sailor:"Marin à la journée",provider:"Prestataire",owner:"Propriétaire",admin:"Administrateur",verified:"Profil vérifié",pending:"À valider",suspended:"Profil suspendu",available:"Disponible",unavailable:"Indisponible",progress:"Présentation du profil",hint:"Ce pourcentage décrit les informations renseignées, pas la validation du compte."},en:{current:"Signed-in account",client:"Client",skipper:"Skipper",sailor:"Day sailor",provider:"Service provider",owner:"Boat owner",admin:"Administrator",verified:"Verified profile",pending:"Awaiting verification",suspended:"Suspended profile",available:"Available",unavailable:"Unavailable",progress:"Profile details",hint:"This percentage reflects completed information, not account verification."},es:{current:"Cuenta conectada",client:"Cliente",skipper:"Patrón",sailor:"Marinero por día",provider:"Prestador",owner:"Propietario",admin:"Administrador",verified:"Perfil verificado",pending:"Pendiente de validación",suspended:"Perfil suspendido",available:"Disponible",unavailable:"No disponible",progress:"Información del perfil",hint:"Este porcentaje refleja la información completada, no la validación de la cuenta."}})[currentLang] || null;
   const c = copy || {current:t("dash.navProfile"),client:t("account.roleClient"),skipper:t("account.roleSkipper"),provider:t("account.roleProvider")};
   const professional = ["skipper","provider"].includes(p.role);
@@ -712,11 +713,12 @@ function dashShell(navItems, activePanel){
   let lastGroup = null, rows = "";
   navItems.forEach(n=>{
     if(n.group && n.group !== lastGroup){ rows += `<div class="dash-side-group">${esc(n.group)}</div>`; lastGroup = n.group; }
-    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}">${NAV_ICONS[n.id]||(unified?snAccountIcon(({activities:"home",agency:"briefcase","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
+    rows += `<button class="${n.id===activePanel?"active":""}" data-panel="${n.id}"${n.id===activePanel?' aria-current="page"':""}>${NAV_ICONS[n.id]||(admin?(NAV_ICONS[({traffic:"market",directRequests:"requests","business-reviews":"support",nucReviews:"support"})[n.id]]||NAV_ICONS.overview):unified?snAccountIcon(({activities:"home",agency:"briefcase","owner-bookings":"calendar","owner-availability":"calendar","owner-calendar":"calendar","owner-revenue":"wallet","pro-requests":"briefcase",availability:"calendar",myLink:"link",nucDocs:"file"})[n.id]||"arrow"):"")}<span>${esc(n.label)}</span></button>`;
   });
-  return `<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div><div class="dash-shell${admin?" sn-admin-shell":unified?" sn-unified-shell":""}">
+  return `${admin?"":`<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div>`}<div class="dash-shell${admin?" sn-admin-shell":unified?" sn-unified-shell":""}">
     ${admin||unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(admin?snLabel("Menu administrateur","Admin menu","Menú administrador"):snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
     <aside class="dash-side"${admin||unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
+      ${admin?`<div id="dashAccountIdentity">${dashboardAccountHtml(currentProfile)}</div>`:""}
       ${rows}
       ${admin||(unified&&["provider","skipper"].includes(currentProfile?.role))?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
     </aside>
