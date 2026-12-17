@@ -121,7 +121,7 @@
 
     if(path === "/" || path === "/index.html"){
       const ux = document.createElement("script");
-      ux.src = "/dashboard-ux.js";
+      ux.src = "/dashboard-ux.js?v=20261217-single-logout";
       ux.defer = true;
       document.head.appendChild(ux);
     }

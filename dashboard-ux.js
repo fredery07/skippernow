@@ -62,7 +62,18 @@
   }
 
   function enhanceProviderLegacyNavigation(){
-    const modal=document.querySelector("#dashboardModal");const body=modal?.querySelector("#dashboardBody");if(!modal||!body)return;const centerBtn=body.querySelector(".dash-side [data-panel='provider-center']");if(!centerBtn)return;normalizeProviderLogout(modal);const main=body.querySelector(".dash-main");if(!main||main.querySelector("[data-sn-provider-back]"))return;const wrap=document.createElement("div");wrap.dataset.snProviderBack="1";wrap.style.cssText="margin:0 0 14px;display:flex;align-items:center";const back=document.createElement("button");back.type="button";back.className="small-btn";back.textContent=tx("backProvider");back.onclick=()=>centerBtn.click();wrap.appendChild(back);main.prepend(wrap);
+    const modal=document.querySelector("#dashboardModal");const body=modal?.querySelector("#dashboardBody");if(!modal||!body)return;
+    // The unified dashboard owns its navigation and header. Never move its
+    // sidebar logout into the header or add another return control.
+    if(body.querySelector(".sn-unified-shell")){
+      modal.querySelectorAll(".dialog-top .logout-btn,.dialog-top [data-panel='__logout']").forEach(btn=>btn.remove());
+      body.querySelectorAll("[data-sn-provider-back]").forEach(el=>el.remove());
+      const legacyActions=modal.querySelector("[data-pd-top-actions]");
+      const nativeActions=modal.querySelector(".sn-dashboard-actions");
+      if(legacyActions&&nativeActions){const close=legacyActions.querySelector("[data-close='dashboardModal']");if(close)nativeActions.appendChild(close);legacyActions.remove();}
+      return;
+    }
+    const centerBtn=body.querySelector(".dash-side [data-panel='provider-center']");if(!centerBtn)return;normalizeProviderLogout(modal);const main=body.querySelector(".dash-main");if(!main)return;if(centerBtn.classList.contains("active")||main.querySelector("[data-pd-center-active]")){main.querySelector("[data-sn-provider-back]")?.remove();return;}if(main.querySelector("[data-sn-provider-back]"))return;const wrap=document.createElement("div");wrap.dataset.snProviderBack="1";wrap.style.cssText="margin:0 0 14px;display:flex;align-items:center";const back=document.createElement("button");back.type="button";back.className="small-btn";back.textContent=tx("backProvider");back.onclick=()=>centerBtn.click();wrap.appendChild(back);main.prepend(wrap);
   }
 
   const observer=new MutationObserver(()=>{enhanceDirectLink();enhanceProviderLegacyNavigation();});observer.observe(document.documentElement,{childList:true,subtree:true});enhanceDirectLink();enhanceProviderLegacyNavigation();

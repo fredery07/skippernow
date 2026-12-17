@@ -718,7 +718,7 @@ function dashShell(navItems, activePanel){
     ${admin||unified?`<button type="button" class="sn-mobile-menu" aria-expanded="false" aria-controls="sn-account-nav">${snAccountIcon("menu")}<span>${esc(admin?snLabel("Menu administrateur","Admin menu","Menú administrador"):snLabel("Menu de mon espace","Account menu","Menú de mi cuenta"))}</span>${snAccountIcon("chevron")}</button>`:""}
     <aside class="dash-side"${admin||unified?` id="sn-account-nav" aria-label="${esc(snLabel("Navigation du compte","Account navigation","Navegación de la cuenta"))}"`:""}>
       ${rows}
-      ${admin?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
+      ${admin||(unified&&["provider","skipper"].includes(currentProfile?.role))?"":`<button type="button" class="logout-btn" data-panel="__logout">${NAV_ICONS.payouts.replace('M12 19V5M5 12l7-7 7 7','M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')}<span>${esc(t("dash.logout"))}</span></button>`}
     </aside>
     <section class="dash-main"><div class="sn-admin-panelbar"><h3 class="dash-panel-heading" id="dashPanelHeading">${esc(navItems.find(n=>n.id===activePanel)?.label || "")}</h3>${admin?`<button type="button" id="snAdminRefresh" class="sn-admin-refresh">${NAV_ICONS.refunds}<span>${esc(snLabel("Actualiser","Refresh","Actualizar"))}</span></button>`:""}</div><div id="dashMain"></div></section>
   </div>`;
