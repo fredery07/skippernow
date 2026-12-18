@@ -86,6 +86,7 @@
 .sn-fleet-promo-label{color:#b5eee7;font-size:10px;font-weight:800;letter-spacing:.11em}
 .sn-fleet-promo h2{color:#fff;font-size:clamp(19px,2.4vw,25px);line-height:1.2;margin:5px 0 7px;letter-spacing:-.02em}
 .sn-fleet-promo p{color:#e0f1f3;font-size:13px;line-height:1.55;margin:0;max-width:680px}
+#sn-premium .sn-fleet-promo .sn-partner-learn{display:inline-flex;align-items:center;margin-top:8px;min-height:28px;font-size:13px;font-weight:750;color:#c0f7ef!important;text-decoration:underline;text-underline-offset:3px}#sn-premium .sn-fleet-promo .sn-partner-learn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .sn-fleet-promo-cta{flex:0 0 auto;min-height:44px;background:white;color:#0b5059;border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer}
 .sn-fleet-promo-cta:hover{background:#e5f5f4}.sn-fleet-promo-cta:focus-visible{outline:3px solid #8ce0d4;outline-offset:3px}
 @media(max-width:700px){.sn-fleet-promo{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px 12px;padding:16px;margin:14px 0 18px;border-radius:16px}.sn-fleet-promo-icon{width:38px;height:38px;font-size:23px;border-radius:10px}.sn-fleet-promo-cta{grid-column:1/-1;width:100%}}
@@ -854,6 +855,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
       <span class="sn-fleet-promo-label" data-fleet-fr="AGENCES &amp; PROFESSIONNELS DU NAUTISME" data-fleet-en="AGENCIES &amp; MARINE PROFESSIONALS" data-fleet-es="AGENCIAS Y PROFESIONALES NÁUTICOS">AGENCES &amp; PROFESSIONNELS DU NAUTISME</span>
       <h2 id="snFleetPromoTitle" data-fleet-fr="Votre activité sur SkipperNow, sans tout recréer." data-fleet-en="Your business on SkipperNow, without starting over." data-fleet-es="Tu actividad en SkipperNow, sin empezar de cero.">Votre activité sur SkipperNow, sans tout recréer.</h2>
       <p data-fleet-fr="Importez votre flotte ou préparez votre profil professionnel avec l’IA depuis votre site internet. Jusqu’à 200 bateaux via Excel / CSV." data-fleet-en="Import your fleet or draft your professional profile with AI from your website. Up to 200 boats via Excel / CSV." data-fleet-es="Importa tu flota o prepara tu perfil profesional con IA desde tu web. Hasta 200 barcos mediante Excel / CSV.">Importez votre flotte ou préparez votre profil professionnel avec l’IA depuis votre site internet. Jusqu’à 200 bateaux via Excel / CSV.</p>
+      <a class="sn-partner-learn" href="/devenir-partenaire/" data-fleet-fr="Découvrir le partenariat SkipperNow →" data-fleet-en="Explore the SkipperNow partnership →" data-fleet-es="Descubrir la colaboración con SkipperNow →">Découvrir le partenariat SkipperNow →</a>
     </div>
     <div class="sn-fleet-promo-actions"><button id="snFleetPromoBtn" type="button" class="sn-fleet-promo-cta" data-fleet-fr="Importer ma flotte" data-fleet-en="Import my fleet" data-fleet-es="Importar mi flota">Importer ma flotte</button>
       <button id="snProviderPromoBtn" type="button" class="sn-fleet-promo-cta sn-fleet-promo-secondary" data-fleet-fr="Créer mon profil professionnel" data-fleet-en="Build my professional profile" data-fleet-es="Crear mi perfil profesional">Créer mon profil professionnel</button>
@@ -943,7 +945,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
     <div class="sn-difference-grid">
       <div class="sn-difference-copy">
         <span class="sn-diff-kicker" data-i18n="diff.eyebrow">LE NAUTISME, SANS COMPROMIS</span>
-        <h2 id="snDifferenceTitle" data-i18n="diff.title">Votre bateau. Vos tarifs. 100 % de votre prix.</h2>
+        <h2 id="snDifferenceTitle" data-i18n="diff.title">Votre bateau. Vos tarifs. Votre liberté.</h2>
         <p class="sn-diff-lead" data-i18n="diff.subtitle">Publiez votre flotte gratuitement, gardez le contrôle de vos offres et recevez des demandes de location de nouveaux clients.</p>
         <ul class="sn-diff-points">
           <li data-i18n="diff.benefit1">Inscription et annonces gratuites</li>
@@ -955,7 +957,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
       </div>
       <div class="sn-diff-pricing sn-diff-benefits" aria-label="Les avantages SkipperNow">
         <small data-i18n="diff.advantages">VOTRE ACTIVITÉ, VOS RÈGLES</small>
-        <div class="sn-benefit-row"><span class="sn-benefit-icon">⚓</span><div><strong data-i18n="diff.controlTitle">Vos tarifs restent les vôtres</strong><p data-i18n="diff.controlText">Vous fixez librement vos prix et gardez votre tarif de location.</p></div></div>
+        <div class="sn-benefit-row"><span class="sn-benefit-icon">⚓</span><div><strong data-i18n="diff.controlTitle">Vos tarifs restent les vôtres</strong><p data-i18n="diff.controlText">Vous fixez librement vos tarifs de location et gérez vos disponibilités.</p></div></div>
         <div class="sn-benefit-row"><span class="sn-benefit-icon">🌍</span><div><strong data-i18n="diff.reachTitle">Plus de visibilité</strong><p data-i18n="diff.reachText">Présentez vos bateaux à de nouveaux clients internationaux.</p></div></div>
         <div class="sn-benefit-row"><span class="sn-benefit-icon">🤝</span><div><strong data-i18n="diff.freedomTitle">Sans engagement exclusif</strong><p data-i18n="diff.freedomText">Continuez à travailler avec vos clients et vos plateformes habituelles.</p></div></div>
       </div>
@@ -1233,6 +1235,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
         <h4 data-i18n="footer.pros">Professionnels</h4>
         <a id="footerBecomePro" data-i18n="footer.becomePro">Devenir prestataire</a>
         <a id="footerAddBoat" data-i18n="footer.addBoat">Publier un bateau</a>
+        <a href="/devenir-partenaire/" data-fleet-fr="Devenir partenaire" data-fleet-en="Become a partner" data-fleet-es="Únete como socio">Devenir partenaire</a>
       </div>
       <div>
         <h4>Destinations</h4>
@@ -1650,7 +1653,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/supabase-js.min.js?v=2-20260917" defer></script>
 <script src="/analytics.js?v=20261217-single-logout" defer></script>
 <script src="/main-parts/part-01.js?v=20261030-repair-v1" defer></script>
-<script src="/main-parts/part-02.js?v=20261113-partner-i18n-v2" defer></script>
+<script src="/main-parts/part-02.js?v=20261218-partner-i18n-v3" defer></script>
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261217-provider-v3" defer></script>
 <script src="/business-verification.js?v=20261217-provider-v3" defer></script>
