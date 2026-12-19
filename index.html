@@ -745,6 +745,29 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 @media(min-width:801px){#dashboardModal.sn-named-workspace .dialog-top{min-height:74px}}
 @media(max-width:900px){#dashboardModal.sn-named-workspace .dialog-top{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}#dashboardModal.sn-named-workspace .sn-dashboard-title{grid-row:1;grid-column:1}#dashboardModal.sn-named-workspace .sn-dashboard-actions{grid-row:1;grid-column:2}#dashboardModal.sn-named-workspace .sn-admin-center-title{grid-row:2;grid-column:1/-1;width:100%;padding:5px 0}#dashboardModal.sn-named-workspace #snWorkspaceName{font-size:clamp(20px,4.5vw,28px)}}
 </style>
+<style id="sn-booking-conversion-style">
+#bookingModal .dialog{max-width:620px}
+#bookingModal .sn-booking-promise{background:#e8f5f1;border:1px solid #cde6dc;border-radius:12px;padding:13px 15px;margin:0 0 16px;color:#123b40}
+#bookingModal .sn-booking-promise strong{display:block;color:#12654e;font-size:16px;margin-bottom:4px}
+#bookingModal .sn-booking-promise p{margin:0;font-size:14px;line-height:1.55}
+#bookingModal .sn-booking-auth-note,#accountModal .sn-booking-auth-note{background:#f1f7f8;color:#284a59;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5;margin:12px 0}
+#bookingModal .sn-booking-optional{border:1px solid #dfe8eb;border-radius:12px;padding:12px;margin:12px 0}
+#bookingModal .sn-booking-optional summary{cursor:pointer;font-size:14px;font-weight:700;color:#123b4a;min-height:28px}
+#bookingModal .sn-booking-optional .field{margin:10px 0 0}
+#bookingModal #bookingMessage{scroll-margin:20px;line-height:1.45}
+#bookingModal [aria-invalid=true]{outline:2px solid #b42318;outline-offset:2px}
+#bookingModal .sn-booking-field-error{color:#b42318;font-size:13px;font-weight:650;line-height:1.35;margin:7px 0 0}
+#snBookingDraftBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f0f8f6;border:1px solid #d3e6e1;padding:13px 16px;border-radius:12px;margin:16px auto;width:100%;box-sizing:border-box}
+#snBookingDraftBar[hidden],#snBookingAuthBanner[hidden],#snBookingAuthBack[hidden],#bookingAuthNotice[hidden]{display:none!important}
+#snBookingDraftBar>span{flex:1;min-width:180px;color:#123b4a;font-size:14px;font-weight:650}
+#snBookingDraftBar button,#snBookingAuthBack{min-height:44px}
+.form-session-meta>span{display:block;margin-top:4px;font-size:12px;color:#647783}
+.form-session-step{overflow-wrap:anywhere;line-height:1.45}
+.sn-form-funnel-summary{font-size:13px;color:#536976;margin:0 0 14px;line-height:1.5}
+.sn-form-funnel-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.sn-form-funnel-filters button[aria-pressed=true]{background:#123b4a;color:white}
+@media(max-width:600px){#bookingModal .booking-fields{display:grid;grid-template-columns:1fr!important;gap:8px}#bookingModal .dialog{max-height:calc(100dvh - 24px);overflow:auto}#snBookingDraftBar>span{flex-basis:100%}#snBookingDraftBar button{flex:1}}
+</style>
 </head>
 <body id="sn-premium">
 
@@ -841,6 +864,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 </div>
 
 <main class="shell sn-home-main">
+  <div id="snBookingDraftBar" hidden><span data-fleet-fr="Vous avez une demande non envoyée dans cet onglet." data-fleet-en="You have an unsent request in this tab." data-fleet-es="Tienes una solicitud sin enviar en esta pestaña.">Vous avez une demande non envoyée dans cet onglet.</span><button type="button" class="primary" id="snResumeBookingBtn" data-fleet-fr="Reprendre ma demande" data-fleet-en="Resume my request" data-fleet-es="Continuar mi solicitud">Reprendre ma demande</button><button type="button" class="ghost" id="snDiscardBookingBtn" data-fleet-fr="Effacer le brouillon" data-fleet-en="Discard draft" data-fleet-es="Eliminar borrador">Effacer le brouillon</button></div>
 <div class="sn-home-regions"><span data-fleet-fr="Explorer par région" data-fleet-en="Explore by region" data-fleet-es="Explorar por región">Explorer par région</span>    <div class="port-chips" id="portChips">
       <button type="button" data-zone="cote-azur">🇫🇷 Côte d’Azur</button>
       <button type="button" data-zone="espagne">🇪🇸 Espagne</button>
@@ -1470,6 +1494,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
       <div><small data-i18n="account.eyebrow">MON COMPTE</small><h2 id="accountTitle" data-i18n="account.createTitle">Créer votre compte SkipperNow</h2></div>
       <button class="close" data-close="accountModal" type="button">×</button>
     </div>
+    <p id="snBookingAuthBanner" class="sn-booking-auth-note" hidden data-fleet-fr="Votre demande est conservée. Créez un compte ou connectez-vous pour la vérifier et l’envoyer. Aucun paiement à cette étape." data-fleet-en="Your request is saved. Create an account or sign in to review and send it. No payment at this step." data-fleet-es="Tu solicitud está guardada. Crea una cuenta o inicia sesión para revisarla y enviarla. No hay ningún pago en este paso.">Votre demande est conservée. Créez un compte ou connectez-vous pour la vérifier et l’envoyer. Aucun paiement à cette étape.</p>
     <div class="toggle">
       <button class="active" id="authModeCreate" type="button" data-i18n="account.tabCreate">Créer un compte</button>
       <button id="authModeLogin" type="button" data-i18n="account.tabLogin">Se connecter</button>
@@ -1513,6 +1538,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
     </div>
     <p class="error-text" id="authMessage"></p>
     <button class="primary wide" id="authSubmit" data-i18n="account.createSubmit">Créer mon compte</button>
+    <button type="button" class="ghost wide" id="snBookingAuthBack" hidden data-fleet-fr="Retour à ma demande" data-fleet-en="Back to my request" data-fleet-es="Volver a mi solicitud">Retour à ma demande</button>
     <button class="link wide" id="forgotPasswordBtn" type="button" style="display:none" data-i18n="account.forgot">Mot de passe oublié ?</button>
   </div>
 </div>
@@ -1538,20 +1564,21 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
         <div><small id="bookingKind" data-i18n="booking.eyebrowRequest">DEMANDE DE RÉSERVATION</small><h2 id="bookingTargetName" data-i18n="booking.defaultTarget">Professionnel sélectionné</h2></div>
         <button class="close" data-close="bookingModal" type="button">×</button>
       </div>
-      <div class="summary">
-        <div class="summary-line"><span data-i18n="booking.price">Tarif</span><strong id="bookingSummaryPrice" data-i18n="booking.priceTbd">À définir avec le professionnel</strong></div>
-      </div>
+      <div class="sn-booking-promise"><strong data-fleet-fr="Demande gratuite, sans engagement" data-fleet-en="Free request, no commitment" data-fleet-es="Solicitud gratuita, sin compromiso">Demande gratuite, sans engagement</strong><p data-fleet-fr="Le professionnel vous proposera son tarif. Vous choisissez ensuite d’accepter ou non le devis, sans paiement maintenant." data-fleet-en="The professional will propose a price. You decide whether to accept the quote, with no payment now." data-fleet-es="El profesional propondrá su tarifa. Tú decides si aceptas el presupuesto, sin pagar ahora.">Le professionnel vous proposera son tarif. Vous choisissez ensuite d’accepter ou non le devis, sans paiement maintenant.</p></div>
+      <div class="summary"><div class="summary-line"><span data-i18n="booking.price">Tarif</span><strong id="bookingSummaryPrice" data-i18n="booking.priceTbd">À définir avec le professionnel</strong></div></div>
+      <p id="bookingAuthNotice" class="sn-booking-auth-note" hidden data-fleet-fr="Vous pouvez préparer votre demande sans compte. Vous devrez ensuite créer un compte gratuit ou vous connecter pour l’envoyer." data-fleet-en="Prepare your request without an account. Then create a free account or sign in to send it." data-fleet-es="Prepara tu solicitud sin cuenta. Después crea una cuenta gratuita o inicia sesión para enviarla.">Vous pouvez préparer votre demande sans compte. Vous devrez ensuite créer un compte gratuit ou vous connecter pour l’envoyer.</p>
+
       <div class="booking-fields">
         <div class="field">
-          <label data-i18n="booking.port">PORT</label>
+          <label for="bookingPort" data-i18n="booking.port">PORT</label>
           <input id="bookingPort" type="text" data-i18n-placeholder="search.portPlaceholder" placeholder="Ex. Cannes, Miami, Ibiza…" required>
         </div>
         <div class="field">
-          <label data-i18n="search.dateLabel">DATE</label>
+          <label for="bookingDate" data-i18n="search.dateLabel">DATE</label>
           <input id="bookingDate" type="date" required>
         </div>
         <div class="field">
-          <label data-i18n="search.durationLabel">DURÉE</label>
+          <label for="bookingDuration" data-i18n="search.durationLabel">DURÉE</label>
           <select id="bookingDuration">
             <option value="half" data-i18n="duration.half">Demi-journée</option>
             <option value="day" data-i18n="duration.day">Journée</option>
@@ -1560,26 +1587,20 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
         </div>
       </div>
       <div class="field" id="bookingDaysField" style="display:none">
-        <label data-i18n="duration.daysLabel">NOMBRE DE JOURS</label>
+        <label for="bookingDays" data-i18n="duration.daysLabel">NOMBRE DE JOURS</label>
         <input id="bookingDays" type="number" min="2" step="1" value="2">
       </div>
-      <div class="field" id="bookingBoatField">
-        <label data-i18n="booking.boatOptionalLabel">TYPE DE BATEAU (OPTIONNEL)</label>
-        <input id="bookingBoat" data-i18n-placeholder="booking.boatPlaceholder" placeholder="Ex. Cap Camarat 9.0">
-      </div>
       <div class="field">
-        <label id="bookingDetailsLabel" data-i18n="booking.detailsLabel">DÉCRIVEZ VOTRE BESOIN</label>
-        <textarea id="bookingDetails" rows="3" data-i18n-placeholder="booking.detailsPlaceholder" placeholder="Nettoyage, sortie, convoyage, nombre de personnes…"></textarea>
+        <label for="bookingDetails" id="bookingDetailsLabel" data-i18n="booking.detailsLabel">DÉCRIVEZ VOTRE BESOIN</label>
+        <textarea id="bookingDetails" required rows="3" data-i18n-placeholder="booking.detailsPlaceholder" placeholder="Nettoyage, sortie, convoyage, nombre de personnes…"></textarea>
       </div>
-      <div class="field">
-        <label data-i18n="booking.photosLabel">PHOTOS (OPTIONNEL)</label>
-        <input id="bookingPhotos" type="file" accept="image/*" multiple>
-        <div id="bookingPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
-      </div>
+      <details class="sn-booking-optional" id="bookingOptional"><summary data-fleet-fr="Ajouter le type de bateau ou des photos (facultatif)" data-fleet-en="Add boat type or photos (optional)" data-fleet-es="Añadir tipo de barco o fotos (opcional)">Ajouter le type de bateau ou des photos (facultatif)</summary>
+        <div class="field" id="bookingBoatField"><label for="bookingBoat" data-i18n="booking.boatOptionalLabel">TYPE DE BATEAU (OPTIONNEL)</label><input id="bookingBoat" data-i18n-placeholder="booking.boatPlaceholder" placeholder="Ex. Cap Camarat 9.0"></div>
+        <div class="field"><label for="bookingPhotos" data-i18n="booking.photosLabel">PHOTOS (OPTIONNEL)</label><input id="bookingPhotos" type="file" accept="image/*" multiple><div id="bookingPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></div>
+      </details>
       <p class="muted" data-i18n="booking.privacyNote">Pour votre sécurité, les coordonnées personnelles (téléphone, email) ne sont jamais partagées directement entre client et professionnel.</p>
-      <p class="muted" data-i18n="booking.paymentNote">Le professionnel vous propose un prix. Vous ne payez qu'après avoir accepté son devis.</p>
-      <p class="error-text" id="bookingMessage"></p>
-      <button class="primary wide" id="bookingSubmit" data-i18n="booking.submit">Envoyer la demande</button>
+      <p class="error-text" id="bookingMessage" role="alert"></p>
+      <button class="primary wide" id="bookingSubmit" type="button">Envoyer la demande</button>
     </div>
     <div class="success-box" id="bookingSuccess">
       <div class="check">✓</div>
@@ -1657,12 +1678,12 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/main-parts/part-03.js?v=20261216-search-v1" defer></script>
 <script src="/main-parts/part-04.js?v=20261217-provider-v3" defer></script>
 <script src="/business-verification.js?v=20261217-provider-v3" defer></script>
-<script src="/main-parts/part-05.js?v=20261217-workspace-names" defer></script>
+<script src="/main-parts/part-05.js?v=20261219-booking-conversion-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261217-admin-control" defer></script>
+<script src="/main-parts/part-07.js?v=20261219-booking-conversion-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
-<script src="/main-parts/part-10.js?v=20261214-premium-home-v3" defer></script>
+<script src="/main-parts/part-10.js?v=20261219-booking-conversion-v1" defer></script>
 
 <script src="/home-choice-router.js?v=20261216-search-v1" defer></script>
 <script src="/agency-dashboard-v1.js?v=20261217-workspace-names" defer></script>
