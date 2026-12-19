@@ -229,12 +229,35 @@ function openAdminUserDetail(id){
     ${adminField(c.contact,`${p.contact_email||p.email||""}\n${p.phone||""}`,true)}${adminField(c.status,p.suspended?t("dash.suspended"):(p.verified?"✓":"—"))}${adminField("Rôle",p.role)}${adminField(c.city,p.home_port)}${adminField(c.service,p.provider_activity?activityLabel(p.provider_activity):"")}${adminField("Bio",p.bio,true)}${adminField(t("dash.missionsCount"),related.length)}${adminField(c.createdAt,adminDate(p.created_at))}${adminField(t("dash.internalNoteLabel"),p.admin_notes,true)}
   </div>`);
 }
+function bookingStageLabel(stage){
+  const labels={
+    opened:["Formulaire ouvert, aucune autre action","Form opened, no further action","Formulario abierto, sin otra acción"],
+    resumed:["Brouillon repris","Draft resumed","Borrador retomado"],
+    port:["Port modifié","Port edited","Puerto modificado"],date:["Date choisie","Date selected","Fecha elegida"],duration:["Durée choisie","Duration selected","Duración elegida"],days:["Nombre de jours modifié","Number of days edited","Número de días modificado"],boat_type:["Type de bateau renseigné","Boat type entered","Tipo de barco indicado"],details:["Besoin renseigné","Request details entered","Necesidad indicada"],photos:["Photos ajoutées","Photos added","Fotos añadidas"],
+    validation_port:["Port manquant","Missing port","Falta el puerto"],validation_date:["Date manquante","Missing date","Falta la fecha"],validation_future_date:["Date passée","Past date","Fecha pasada"],validation_days:["Nombre de jours invalide","Invalid number of days","Número de días inválido"],validation_details:["Description manquante","Missing description","Falta la descripción"],validation_account:["Compte non autorisé","Account not authorized","Cuenta no autorizada"],validation_own_listing:["Tentative sur sa propre annonce","Own listing selected","Anuncio propio seleccionado"],
+    auth_required:["Connexion ou inscription nécessaire","Sign-in or sign-up required","Inicio de sesión o registro necesario"],login_required:["Connexion nécessaire","Sign-in required","Inicio de sesión necesario"],auth_login_started:["Connexion tentée","Sign-in attempted","Inicio de sesión intentado"],auth_signup_started:["Inscription tentée","Sign-up attempted","Registro intentado"],auth_validation_email_password:["Email ou mot de passe incomplet","Incomplete email or password","Correo o contraseña incompletos"],auth_validation_name:["Nom manquant","Missing name","Falta el nombre"],auth_email_confirmation:["Confirmation de l’adresse e-mail attendue","Awaiting email confirmation","Pendiente de confirmar correo"],auth_invalid_credentials:["Identifiants refusés","Credentials rejected","Credenciales rechazadas"],auth_network_error:["Erreur réseau lors de la connexion","Sign-in network error","Error de red al iniciar sesión"],auth_error:["Erreur de connexion ou inscription","Sign-in or sign-up error","Error de inicio de sesión o registro"],auth_success:["Compte authentifié","Account authenticated","Cuenta autenticada"],closed_after_auth:["Quitté avant la fin de la connexion","Left before completing authentication","Salió antes de completar el acceso"],left_during_auth:["Page quittée pendant la connexion","Page left during authentication","Salió de la página durante el acceso"],auth_back_to_form:["Retour au formulaire","Returned to the request","Volvió a la solicitud"],
+    submitted:["Envoi tenté","Submission attempted","Envío intentado"],created:["Demande créée","Request created","Solicitud creada"],photo_upload:["Échec du chargement des photos","Photo upload failed","Error al subir fotos"],mission_insert:["Échec de création de la mission","Mission creation failed","Error al crear el servicio"],open_request_insert:["Échec de création de la demande ouverte","Open request creation failed","Error al crear solicitud abierta"],unexpected:["Erreur technique inattendue","Unexpected technical error","Error técnico inesperado"]
+  };
+  if(labels[stage])return saleText(...labels[stage]);
+  if(String(stage||"").startsWith("closed_after_"))return saleText("Quitté après : ","Left after: ","Salió después de: ")+bookingStageLabel(String(stage).slice(13));
+  return stage||"—";
+}
+function bookingActivityLabel(activity){
+  if(activity==="boat_rental")return saleText("Location de bateau","Boat rental","Alquiler de barco");
+  if(activity==="excursion")return saleText("Excursion","Excursion","Excursión");
+  if(activity==="dock_service")return saleText("Services à quai","Dockside services","Servicios en puerto");
+  return activity?activityLabel(activity):"—";
+}
+function bookingSessionStage(session){const last=session.events[0];return last?.metadata?.stage||last?.event_name||"";}
 function bookingSessionStatus(session){
-  const c=adminUiCopy(), names=session.events.map(e=>e.event_name), last=session.events[0];
-  if(names.includes("booking_created")) return {key:"created",label:c.completed,css:"ok"};
-  if(last?.event_name === "booking_failed") return {key:"unfinished",label:c.failed,css:"danger"};
-  const fresh = last && Date.now()-new Date(last.created_at).getTime()<30*60*1000 && !names.includes("booking_abandoned");
-  return {key:"unfinished",label:fresh?c.inProgress:c.unfinished,css:fresh?"":"danger"};
+  const c=adminUiCopy(), names=session.events.map(e=>e.event_name), last=session.events[0], stage=bookingSessionStage(session);
+  if(names.includes("booking_created"))return {key:"created",kind:"created",label:c.completed,css:"ok"};
+  const technical=last?.event_name==="booking_failed"||["photo_upload","mission_insert","open_request_insert","unexpected"].some(x=>stage===x||stage==="closed_after_"+x);
+  if(technical)return {key:"unfinished",kind:"failed",label:saleText("Erreur technique","Technical error","Error técnico"),css:"danger"};
+  if(String(stage).includes("validation_")&&!String(stage).includes("auth_validation_"))return {key:"unfinished",kind:"validation",label:saleText("À corriger","Needs correction","Por corregir"),css:"danger"};
+  if(stage==="auth_required"||stage==="login_required"||stage==="closed_after_auth"||stage==="left_during_auth"||(/^auth_(?!success|back_to_form)/).test(stage))return {key:"unfinished",kind:"auth",label:saleText("Compte à finaliser","Account pending","Cuenta pendiente"),css:""};
+  const fresh=last&&Date.now()-new Date(last.created_at).getTime()<30*60*1000&&last.event_name!=="booking_abandoned";
+  return {key:"unfinished",kind:fresh?"active":"abandoned",label:fresh?c.inProgress:c.unfinished,css:fresh?"":"danger"};
 }
 function groupBookingSessions(events, profiles){
   const map=new Map(), byId=profilesById(profiles);
@@ -258,8 +281,8 @@ function openAdminFormDetail(id){
   const last=s.events[0], stage=last?.metadata?.stage||last?.event_name||"";
   const linkedMission = m.mission_id && adminMissionsCache.some(row=>String(row.id)===String(m.mission_id));
   showAdminDetail(m.port||m.activity||c.form,c.form,`<div class="admin-detail-grid">
-    ${adminField(c.contact,contact,true)}${adminField(c.status,s.status.label)}${adminField(c.lastStep,stage)}${adminField(c.service,m.activity)}${adminField("Sous-catégorie",m.subcategory)}${adminField(c.city,m.port)}${adminField(c.date,m.date)}${adminField(c.duration,m.duration+(m.days?` · ${m.days} jours`:""))}${adminField(c.boat,m.boat_type)}${adminField(c.target,m.target_name||m.target_id,true)}${adminField(c.details,m.details,true)}${adminField(c.photos,m.photo_count||0)}${adminField(c.updatedAt,adminDate(last?.created_at))}
-  </div>${linkedMission?`<button class="primary wide" type="button" data-open-linked-mission="${esc(m.mission_id)}">${esc(c.mission)}</button>`:""}<h3>${esc(c.history)}</h3><ul class="admin-history">${[...s.events].reverse().map(e=>`<li>${esc(c.event[e.event_name]||e.event_name)}${e.metadata?.stage?` · ${esc(e.metadata.stage)}`:""}<time>${esc(adminDate(e.created_at))}</time></li>`).join("")}</ul>`);
+    ${adminField(c.contact,contact,true)}${adminField(c.status,s.status.label)}${adminField(c.lastStep,bookingStageLabel(stage))}${adminField(c.service,m.activity?bookingActivityLabel(m.activity):"")}${adminField("Sous-catégorie",m.subcategory)}${adminField(c.city,m.port)}${adminField(c.date,m.date)}${adminField(c.duration,(m.duration?t("duration."+m.duration):"")+(m.days?` · ${m.days} ${saleText("jours","days","días")}`:""))}${adminField(c.boat,m.boat_type)}${adminField(c.target,m.target_name||m.target_id,true)}${adminField(c.details,m.details,true)}${adminField(c.photos,m.photo_count||0)}${adminField(c.updatedAt,adminDate(last?.created_at))}
+  </div>${linkedMission?`<button class="primary wide" type="button" data-open-linked-mission="${esc(m.mission_id)}">${esc(c.mission)}</button>`:""}<h3>${esc(c.history)}</h3><ul class="admin-history">${[...s.events].reverse().map(e=>`<li>${esc(c.event[e.event_name]||e.event_name)}${e.metadata?.stage?` · ${esc(bookingStageLabel(e.metadata.stage))}`:""}<time>${esc(adminDate(e.created_at))}</time></li>`).join("")}</ul>`);
   document.querySelector("[data-open-linked-mission]")?.addEventListener("click", e=>openAdminMissionDetail(e.currentTarget.dataset.openLinkedMission));
 }
 async function loadAdminFormSessions(profiles){
@@ -271,12 +294,26 @@ async function loadAdminFormSessions(profiles){
   return adminFormSessionsCache;
 }
 function renderAdminFormsList(main, sessions, filter="all"){
-  const c=adminUiCopy(), filtered=filter==="all"?sessions:sessions.filter(s=>filter.startsWith("booking_")?s.events.some(e=>e.event_name===filter):s.status.key===filter);
-  main.innerHTML=`<div class="kpi-grid"><div class="kpi" tabindex="0" role="button" data-form-filter="all"><div class="kpi-top"><span>${esc(c.started)}</span></div><strong>${sessions.length}</strong></div><div class="kpi kpi--danger" tabindex="0" role="button" data-form-filter="unfinished"><div class="kpi-top"><span>${esc(c.unfinished)}</span></div><strong>${sessions.filter(s=>s.status.key==="unfinished").length}</strong></div><div class="kpi kpi--good" tabindex="0" role="button" data-form-filter="created"><div class="kpi-top"><span>${esc(c.created)}</span></div><strong>${sessions.filter(s=>s.status.key==="created").length}</strong></div></div>
-    ${filtered.length?`<div class="form-session-list">${filtered.map(s=>{const m=s.metadata||{},p=s.profile,last=s.events[0];return `<article class="form-session-row" tabindex="0" role="button" data-admin-detail="form" data-admin-id="${esc(s.id)}"><div class="form-session-main"><strong>${esc(p?.full_name||c.anonymous)}</strong><span>${esc(p?.contact_email||p?.email||p?.phone||adminDate(last?.created_at))}</span></div><div class="form-session-meta">${esc(m.activity||"—")} · ${esc(m.port||"—")}<span>${esc(m.date||"")}</span></div><div class="form-session-step">${esc(c.lastStep)} : ${esc(last?.metadata?.stage||last?.event_name||"—")}</div><span class="status-pill ${s.status.css}">${esc(s.status.label)}</span></article>`;}).join("")}</div>`:`<div class="empty-note">${esc(c.noForms)}</div>`}`;
+  const c=adminUiCopy();
+  const matches=s=>filter==="all"|| (filter.startsWith("booking_")?s.events.some(e=>e.event_name===filter):filter.startsWith("kind:")?s.status.kind===filter.slice(5):s.status.key===filter);
+  const filtered=sessions.filter(matches),visitors=new Set(sessions.flatMap(s=>s.events.map(e=>e.visitor_id).filter(Boolean))).size;
+  const count=kind=>sessions.filter(s=>s.status.kind===kind).length;
+  const buttons=[
+    ["all",saleText("Tous","All","Todos"),sessions.length],
+    ["kind:active",c.inProgress,count("active")],
+    ["kind:abandoned",saleText("Sans suite","No further action","Sin continuación"),count("abandoned")],
+    ["kind:validation",saleText("Validation à corriger","Validation issue","Validación por corregir"),count("validation")],
+    ["kind:auth",saleText("Compte à finaliser","Account pending","Cuenta pendiente"),count("auth")],
+    ["kind:failed",saleText("Erreur technique","Technical error","Error técnico"),count("failed")],
+    ["created",c.created,count("created")]
+  ];
+  main.innerHTML=`<div class="kpi-grid"><div class="kpi" tabindex="0" role="button" data-form-filter="all"><div class="kpi-top"><span>${esc(c.started)}</span></div><strong>${sessions.length}</strong></div><div class="kpi kpi--danger" tabindex="0" role="button" data-form-filter="unfinished"><div class="kpi-top"><span>${esc(saleText("Non finalisés","Not completed","No finalizados"))}</span></div><strong>${sessions.filter(s=>s.status.key==="unfinished").length}</strong></div><div class="kpi kpi--good" tabindex="0" role="button" data-form-filter="created"><div class="kpi-top"><span>${esc(c.created)}</span></div><strong>${count("created")}</strong></div></div>
+    <p class="sn-form-funnel-summary">${esc(saleText("30 derniers jours · ","Last 30 days · ","Últimos 30 días · "))}<strong>${visitors}</strong> ${esc(saleText("identifiants visiteurs distincts · Le dernier événement indique une étape, pas la raison personnelle de l’abandon.","distinct visitor IDs · The last event shows a step, not the visitor’s personal reason for leaving.","identificadores de visitantes distintos · El último evento indica un paso, no el motivo personal del abandono."))}</p>
+    <div class="sn-form-funnel-filters">${buttons.map(([key,label,n])=>`<button class="small-btn" type="button" aria-pressed="${filter===key}" data-form-filter="${key}">${esc(label)} (${n})</button>`).join("")}</div>
+    ${filtered.length?`<div class="form-session-list">${filtered.map(s=>{const m=s.metadata||{},p=s.profile,last=s.events[0];return `<article class="form-session-row" tabindex="0" role="button" data-admin-detail="form" data-admin-id="${esc(s.id)}"><div class="form-session-main"><strong>${esc(p?.full_name||c.anonymous)}</strong><span>${esc(p?.contact_email||p?.email||p?.phone||adminDate(last?.created_at))}</span></div><div class="form-session-meta">${esc(bookingActivityLabel(m.activity))} · ${esc(m.port||"—")}<span>${esc(m.date?saleText("Date : ","Date: ","Fecha: ")+m.date:"")}</span></div><div class="form-session-step">${esc(c.lastStep)} : ${esc(bookingStageLabel(bookingSessionStage(s)))}</div><span class="status-pill ${s.status.css}">${esc(s.status.label)}</span></article>`;}).join("")}</div>`:`<div class="empty-note">${esc(c.noForms)}</div>`}`;
   main.querySelectorAll("[data-form-filter]").forEach(btn=>{
     const apply=()=>renderAdminFormsList(main,sessions,btn.dataset.formFilter);
-    btn.addEventListener("click",apply); btn.addEventListener("keydown",e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();apply();}});
+    btn.addEventListener("click",apply); btn.addEventListener("keydown",e=>{if(btn.tagName!=="BUTTON"&&["Enter"," "].includes(e.key)){e.preventDefault();apply();}});
   });
 }
 
