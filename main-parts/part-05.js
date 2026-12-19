@@ -50,15 +50,16 @@ document.querySelector("#authSubmit").addEventListener("click", async ()=>{
   msg.style.color = "#b42318";
   msg.textContent = "";
 
-  if(!email || password.length < 8){ msg.textContent = t("account.errMissing"); return; }
+  if(!email || password.length < 8){ msg.textContent = t("account.errMissing"); trackBookingAuthStage("auth_validation_email_password"); return; }
   if(authMode !== "login"){
-    if(!name){ msg.textContent = t("account.errName"); return; }
+    if(!name){ msg.textContent = t("account.errName"); trackBookingAuthStage("auth_validation_name"); return; }
 
   }
 
   submit.disabled = true;
   submit.setAttribute("aria-busy","true");
   const modeAtSubmit = authMode;
+  trackBookingAuthStage(modeAtSubmit==="login"?"auth_login_started":"auth_signup_started");
   try{
     if(modeAtSubmit === "login"){
       const {data, error} = await db.auth.signInWithPassword({email, password});
@@ -66,9 +67,10 @@ document.querySelector("#authSubmit").addEventListener("click", async ()=>{
       if(!data?.user) throw new Error("Missing authenticated user");
       currentUser = data.user;
       await loadProfile();
+      trackBookingAuthStage("auth_success");
       closeModal("accountModal");
       refreshAccountButton();
-      if(sessionStorage.getItem("skippernow-quick-request")) openQuickRequest();
+      if(hasPendingBookingAuth()) resumeBookingDraft();
       else openDashboard();
       return;
     }
@@ -81,18 +83,21 @@ document.querySelector("#authSubmit").addEventListener("click", async ()=>{
     if(!data.session){
       msg.style.color = "#08794e";
       msg.textContent = t("account.signupSuccess");
+      trackBookingAuthStage("auth_email_confirmation");
       return;
     }
     currentUser = data.user;
     await loadProfile();
+    trackBookingAuthStage("auth_success");
     closeModal("accountModal");
     refreshAccountButton();
-    if(sessionStorage.getItem("skippernow-quick-request")) openQuickRequest();
+    if(hasPendingBookingAuth()) resumeBookingDraft();
     else openDashboard();
   }catch(error){
     console.error("SkipperNow authentication failed:", error);
     msg.style.color = "#b42318";
     const message = String(error?.message || "").toLowerCase();
+    trackBookingAuthStage(message.includes("email not confirmed")?"auth_email_confirmation":message.includes("invalid credential")||message.includes("invalid login")?"auth_invalid_credentials":message.includes("network")||message.includes("fetch")?"auth_network_error":"auth_error");
     msg.textContent = modeAtSubmit === "login" && message.includes("email not confirmed")
       ? t("account.emailNotConfirmed")
       : modeAtSubmit === "login" && (message.includes("invalid login credentials") || message.includes("invalid credentials"))
@@ -227,13 +232,77 @@ document.addEventListener("click", (e)=>{
 setInterval(()=>{ if(currentUser) refreshNotifications(); }, 45000);
 
 const BOOKING_DRAFT_KEY = "skippernow-quick-request";
+const BOOKING_DRAFT_MAX_AGE = 24 * 60 * 60 * 1000;
+let bookingDraftMemory=null;
+let bookingDraftFiles = {sessionId:null, files:[]};
+let bookingPhotoPreviewUrls = [];
+function readBookingDraft(){
+  let draft=bookingDraftMemory;
+  try{if(!draft)draft=JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY)||"null");}catch(_e){}
+  if(!draft||typeof draft!=="object")return null;
+  if(draft.savedAt&&Date.now()-draft.savedAt>BOOKING_DRAFT_MAX_AGE){bookingDraftMemory=null;try{sessionStorage.removeItem(BOOKING_DRAFT_KEY);}catch(_e){}return null;}
+  if(draft.owner&&draft.owner!==currentUser?.id)return null;
+  return draft;
+}
+function hasPendingBookingAuth(){const draft=readBookingDraft();return Boolean(draft && draft.awaitingAuth!==false);}
+function refreshBookingDraftUI(){
+  const bar=document.getElementById("snBookingDraftBar");
+  if(bar) bar.hidden=!readBookingDraft();
+}
+function clearBookingFieldErrors(){
+  document.querySelectorAll("#bookingModal .sn-booking-field-error").forEach(el=>el.remove());
+  document.querySelectorAll("#bookingModal [aria-invalid=true]").forEach(el=>{el.removeAttribute("aria-invalid");el.removeAttribute("aria-describedby");});
+}
+function updateBookingAuthUI(){
+  const guest=!currentUser;
+  document.getElementById("bookingAuthNotice").hidden=!guest;
+  document.getElementById("bookingSubmit").textContent=guest?saleText("Continuer vers mon compte","Continue to my account","Continuar a mi cuenta"):t("booking.submit");
+}
+function showBookingAccountContext(show){
+  document.getElementById("snBookingAuthBanner").hidden=!show;
+  document.getElementById("snBookingAuthBack").hidden=!show;
+}
+function makeBookingDraft(awaitingAuth=false){
+  const duration=document.querySelector("#bookingDuration").value;
+  return {formSessionId:bookingContext.formSessionId,targetId:bookingContext.targetId||null,name:bookingContext.name||"",activity:bookingContext.activity||activeActivity,subcategory:bookingContext.subcategory||"",targetRole:bookingContext.targetRole||"",port:document.querySelector("#bookingPort").value.trim(),date:document.querySelector("#bookingDate").value,duration,days:duration==="multi"?document.querySelector("#bookingDays").value:"",boatType:bookingContext.activity==="boat_rental"?"":document.querySelector("#bookingBoat").value.trim(),details:document.querySelector("#bookingDetails").value.trim(),photoCount:Math.min(4,document.querySelector("#bookingPhotos").files.length),savedAt:Date.now(),owner:currentUser?.id||null,awaitingAuth};
+}
+function saveBookingDraft(awaitingAuth=false){
+  if(!bookingContext.formSessionId||bookingContext.sent)return false;
+  const draft=makeBookingDraft(awaitingAuth);
+  bookingDraftFiles={sessionId:draft.formSessionId,files:[...document.querySelector("#bookingPhotos").files].slice(0,4)};
+  bookingDraftMemory=draft;
+  try{sessionStorage.setItem(BOOKING_DRAFT_KEY,JSON.stringify(draft));}catch(_e){}
+  refreshBookingDraftUI();return true;
+}
+function trackBookingAuthStage(stage, eventName="booking_progress"){
+  const draft=readBookingDraft();
+  if(!draft || !hasPendingBookingAuth() || !draft.formSessionId)return;
+  try{window.skTrackEvent?.(eventName,{session_id:draft.formSessionId,stage,activity:draft.activity,subcategory:draft.subcategory||"",source:draft.targetId?"listing":"quick_request",port:draft.port,date:draft.date,duration:draft.duration,days:draft.days,boat_type:draft.boatType,target_id:draft.targetId||"",target_name:draft.name,has_target:Boolean(draft.targetId),has_photos:Boolean(draft.photoCount),photo_count:draft.photoCount||0});}catch(_e){}
+}
+function leaveBookingAuth(backToForm=false){
+  if(!hasPendingBookingAuth())return;
+  trackBookingAuthStage(backToForm===true?"auth_back_to_form":"closed_after_auth",backToForm===true?"booking_progress":"booking_abandoned");
+  const draft=readBookingDraft();
+  if(draft){draft.awaitingAuth=false;bookingDraftMemory=draft;try{sessionStorage.setItem(BOOKING_DRAFT_KEY,JSON.stringify(draft));}catch(_e){}}
+  showBookingAccountContext(false);
+  refreshBookingDraftUI();
+}
+function renderBookingPhotos(){
+  bookingPhotoPreviewUrls.forEach(url=>URL.revokeObjectURL(url));bookingPhotoPreviewUrls=[];
+  const preview=document.querySelector("#bookingPhotosPreview");
+  preview.replaceChildren();
+  [...document.querySelector("#bookingPhotos").files].slice(0,4).forEach(file=>{
+    const url=URL.createObjectURL(file);bookingPhotoPreviewUrls.push(url);
+    const img=document.createElement("img");img.src=url;img.loading="lazy";img.alt="";img.style.cssText="width:64px;height:64px;object-fit:cover;border-radius:10px";preview.append(img);
+  });
+}
 function newBookingSessionId(){
   if(window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
   return "form-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 }
 function bookingFormSnapshot(stage){
   const duration = document.querySelector("#bookingDuration")?.value || "";
-  const details = sanitizeContactInfo(document.querySelector("#bookingDetails")?.value.trim() || "");
+  const details = ["submitted","created"].includes(stage) ? sanitizeContactInfo(document.querySelector("#bookingDetails")?.value.trim() || "") : "";
   const files = document.querySelector("#bookingPhotos")?.files;
   return {
     session_id: bookingContext.formSessionId || "",
@@ -266,6 +335,7 @@ let bookingProgressTimer = null;
 function queueBookingProgress(stage){
   if(!bookingContext.formSessionId || bookingContext.sent) return;
   bookingContext.lastStage = stage;
+  saveBookingDraft();
   clearTimeout(bookingProgressTimer);
   bookingProgressTimer = setTimeout(()=>trackBookingEvent("booking_progress", {stage}), 450);
 }
@@ -276,13 +346,24 @@ function updateBookingDaysVisibility(){
 document.querySelector("#bookingDuration").addEventListener("change", updateBookingDaysVisibility);
 function clearBookingDraft(){
   try{ sessionStorage.removeItem(BOOKING_DRAFT_KEY); }catch(_e){}
+  bookingDraftMemory=null;
+  bookingDraftFiles={sessionId:null,files:[]};
+  refreshBookingDraftUI();
+  showBookingAccountContext(false);
 }
-window.openBookingFor = function(targetId, name, homePort, activity, subcategory, targetRole){
+window.openBookingFor = function(targetId, name, homePort, activity, subcategory, targetRole, draft=null){
   if(currentUser && targetId && String(targetId) === String(currentUser.id)){
     alert(t("boatDetail.ownListing"));
     return;
   }
-  bookingContext = {targetId, name, homePort, activity, subcategory, targetRole, formSessionId:newBookingSessionId(), sent:false, abandonTracked:false, lastStage:"opened"};
+  if(!draft){
+    const previous=readBookingDraft();
+    if(previous && (previous.targetId||null)===(targetId||null) && previous.activity===activity && (previous.subcategory||"")===(subcategory||"") && (!homePort || String(previous.port||"").toLowerCase()===String(homePort).trim().toLowerCase())){
+      draft=previous;
+    }
+  }
+  clearTimeout(bookingProgressTimer);
+  bookingContext = {targetId, name, homePort, activity, subcategory, targetRole, formSessionId:draft?.formSessionId||newBookingSessionId(), sent:false, abandonTracked:false, lastStage:draft?.formSessionId?"resumed":"opened"};
   document.querySelector("#bookingTargetName").textContent = name || t("booking.defaultTarget");
   document.querySelector("#bookingSummaryPrice").textContent = t("booking.priceTbd");
   const bookingPort = document.querySelector("#bookingPort");
@@ -298,6 +379,9 @@ window.openBookingFor = function(targetId, name, homePort, activity, subcategory
   document.querySelector("#bookingSuccess").style.display = "none";
   document.querySelector("#bookingMessage").textContent = "";
   document.querySelector("#bookingSubmit").disabled = false;
+  document.querySelector("#bookingMessage").style.color="";
+  clearBookingFieldErrors();
+  updateBookingAuthUI();
   const isBoatRental = activity === "boat_rental";
   const isSupply = activity === "provisioning";
   document.querySelector("#bookingBoatField").style.display = isBoatRental ? "none" : "block";
@@ -309,13 +393,31 @@ window.openBookingFor = function(targetId, name, homePort, activity, subcategory
     detailsLabel.textContent = subDef ? `${activityLabel(activity)} – ${subLabel}` : t("booking.detailsLabel");
     detailsInput.placeholder = t("booking.provisioningPlaceholder", {sub: subLabel || t("sub.provisioning.custom")});
   }else{
-    detailsLabel.textContent = isBoatRental ? t("booking.rentalDetailsLabel") : t("booking.detailsLabel");
+    detailsLabel.textContent = isBoatRental ? saleText("PRÉCISEZ VOTRE DEMANDE","DESCRIBE YOUR REQUEST","DESCRIBE TU SOLICITUD") : t("booking.detailsLabel");
     detailsInput.placeholder = isBoatRental ? t("booking.rentalDetailsPlaceholder") : t("booking.detailsPlaceholder");
   }
   detailsInput.value = "";
   document.querySelector("#bookingBoat").value = "";
   document.querySelector("#bookingPhotos").value = "";
-  document.querySelector("#bookingPhotosPreview").innerHTML = "";
+  document.querySelector("#bookingOptional").open=false;
+  if(draft){
+    bookingPort.value=draft.port||"";
+    if(draft.date) bookingDate.value=draft.date;
+    if(draft.duration)bookingDuration.value=draft.duration;
+    updateBookingDaysVisibility();
+    if(draft.days)document.querySelector("#bookingDays").value=draft.days;
+    document.querySelector("#bookingBoat").value=draft.boatType||"";
+    detailsInput.value=draft.details||"";
+    if(draft.boatType)document.querySelector("#bookingOptional").open=true;
+    if(bookingDraftFiles.sessionId===draft.formSessionId && bookingDraftFiles.files.length){
+      try{const files=new DataTransfer();bookingDraftFiles.files.forEach(file=>files.items.add(file));document.querySelector("#bookingPhotos").files=files.files;document.querySelector("#bookingOptional").open=true;}catch(_e){}
+    }
+    if(draft.photoCount && !document.querySelector("#bookingPhotos").files.length){
+      document.querySelector("#bookingOptional").open=true;
+      document.querySelector("#bookingMessage").textContent=saleText("Merci de sélectionner à nouveau vos photos.","Please select your photos again.","Selecciona de nuevo tus fotos.");
+    }
+  }
+  renderBookingPhotos();
   openModal("bookingModal");
   // Open-service requests return to the two choices instead of closing the journey.
   const modal = document.querySelector("#bookingModal");
@@ -339,16 +441,17 @@ window.openBookingFor = function(targetId, name, homePort, activity, subcategory
       portInput.value=chosenPort;
       if(chosenDate) dateInput.value=chosenDate;
       document.querySelector("#durationInput").value=chosenDuration;
+      trackBookingAbandonment();
       closeModal("bookingModal");
       if(typeof window.snServiceChoiceBack==="function") window.snServiceChoiceBack(activity);
       else location.href="/?activity=service&source=home_choice";
     };
   }
-  trackBookingEvent("booking_opened", {
-    activity: activity || activeActivity,
-    has_target: Boolean(targetId),
-    source: targetId ? "listing" : "quick_request"
+  trackBookingEvent(draft?.formSessionId?"booking_progress":"booking_opened", {
+    stage:draft?.formSessionId?"resumed":"opened",activity: activity || activeActivity,
+    has_target: Boolean(targetId),source: targetId ? "listing" : "quick_request"
   });
+  saveBookingDraft();
 };
 // Reprend un brouillon de demande (barre "demande rapide" OU formulaire de
 // réservation complet interrompu par une connexion/inscription) et
@@ -360,60 +463,45 @@ function applyBookingDraftAndOpen(draft){
   const validActivities = ["skipper","cleaning","dock_service","shipyard","day_sailor","provisioning","boat_rental","boat_rental_pro","excursion"];
   const restoredActivity = validActivities.includes(draft.activity) ? draft.activity : "skipper";
   if(TAB_CONFIG[restoredActivity]) activeActivity=restoredActivity;
-  clearBookingDraft();
   const targetId = draft.targetId || null;
   const name = draft.name || (targetId ? t("booking.defaultTarget") : t("quickRequest.openTitle"));
-  window.openBookingFor(targetId, name, draft.port || portInput.value, restoredActivity, draft.subcategory || "", draft.targetRole || "");
-  // openBookingFor vient de réinitialiser le formulaire avec des valeurs par
-  // défaut : on restaure par-dessus les valeurs conservées du brouillon.
-  if(draft.date) document.querySelector("#bookingDate").value = draft.date;
-  if(draft.duration){
-    document.querySelector("#bookingDuration").value = draft.duration;
-    updateBookingDaysVisibility();
-  }
-  if(draft.days) document.querySelector("#bookingDays").value = draft.days;
-  if(draft.boatType) document.querySelector("#bookingBoat").value = draft.boatType;
-  if(draft.details) document.querySelector("#bookingDetails").value = draft.details;
+  showBookingAccountContext(false);
+  window.openBookingFor(targetId,name,draft.port||portInput.value,restoredActivity,draft.subcategory||"",draft.targetRole||"",draft);
+}
+function resumeBookingDraft(){
+  const draft=readBookingDraft();
+  if(draft)applyBookingDraftAndOpen(draft);
 }
 function openQuickRequest(){
-  let saved = null;
-  try{ saved = JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY) || "null"); }catch(_e){}
-  const draft = saved || {
-    activity: activeActivity,
-    port: portInput.value.trim(),
-    date: dateInput.value,
-    duration: document.querySelector("#durationInput").value
-  };
-  if(!currentUser){
-    try{ sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(draft)); }catch(_e){}
-    openAccountModal("create", "client");
-    return;
-  }
-  if(currentProfile && (!["client","admin","provider","skipper"].includes(currentProfile.role) || currentProfile.suspended)){
-    alert(t("booking.needClient"));
-    return;
-  }
-  applyBookingDraftAndOpen(draft);
+  window.openBookingFor(null,t("quickRequest.openTitle"),portInput.value.trim(),activeActivity,"",activeActivity==="skipper"?"skipper":"provider");
 }
-document.querySelector("#bookingPhotos").addEventListener("change", (e)=>{
-  const preview = document.querySelector("#bookingPhotosPreview");
-  preview.innerHTML = "";
-  [...e.target.files].slice(0,4).forEach(file=>{
-    const url = URL.createObjectURL(file);
-    preview.innerHTML += `<img loading="lazy" src="${url}" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`;
-  });
-  queueBookingProgress("photos");
+document.getElementById("snResumeBookingBtn").addEventListener("click",resumeBookingDraft);
+document.getElementById("snDiscardBookingBtn").addEventListener("click",clearBookingDraft);
+document.getElementById("snBookingAuthBack").addEventListener("click",()=>{
+  leaveBookingAuth(true);closeModal("accountModal");resumeBookingDraft();
 });
+document.querySelector("#accountModal [data-close='accountModal']")?.addEventListener("click",leaveBookingAuth,{capture:true});
+document.querySelector("#accountModal")?.addEventListener("click",e=>{if(e.target===e.currentTarget)leaveBookingAuth();},{capture:true});
+window.addEventListener("pagehide",()=>{
+  if(document.querySelector("#accountModal")?.classList.contains("open")&&hasPendingBookingAuth())trackBookingAuthStage("left_during_auth","booking_abandoned");
+});
+document.getElementById("languageSelect")?.addEventListener("change",()=>{if(document.querySelector("#bookingModal")?.classList.contains("open"))updateBookingAuthUI();});
+document.querySelector("#bookingPhotos").addEventListener("change",()=>{
+  renderBookingPhotos();queueBookingProgress("photos");
+});
+refreshBookingDraftUI();
 ["bookingPort","bookingDate","bookingDuration","bookingDays","bookingBoat","bookingDetails"].forEach(id=>{
   const field = document.querySelector("#"+id);
   if(!field) return;
   const stage = ({bookingPort:"port",bookingDate:"date",bookingDuration:"duration",bookingDays:"days",bookingBoat:"boat_type",bookingDetails:"details"})[id];
-  field.addEventListener(id === "bookingDetails" ? "input" : "change", ()=>queueBookingProgress(stage));
+  const changed=()=>{field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");document.getElementById("sn-error-"+id)?.remove();queueBookingProgress(stage);};
+  field.addEventListener(["bookingPort","bookingBoat","bookingDetails","bookingDays"].includes(id)?"input":"change",changed);
 });
 function trackBookingAbandonment(){
   const modal = document.querySelector("#bookingModal");
   if(!modal?.classList.contains("open") || !bookingContext.formSessionId || bookingContext.sent || bookingContext.abandonTracked) return;
   bookingContext.abandonTracked = true;
+  saveBookingDraft();
   clearTimeout(bookingProgressTimer);
   trackBookingEvent("booking_abandoned", {stage:"closed_after_"+(bookingContext.lastStage||"opened")});
 }
@@ -424,52 +512,48 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
   const msg = document.querySelector("#bookingMessage");
   const submitBtn = document.querySelector("#bookingSubmit");
   if(submitBtn.disabled) return; // évite un double envoi (double-clic pendant le chargement)
-  if(!currentUser){
-    // On conserve le formulaire en cours (port, date, durée, jours, type de
-    // service, bateau/pro ciblé, description) pour le restaurer après la
-    // connexion ou la création de compte.
-    const durationValue = document.querySelector("#bookingDuration").value;
-    const draft = {
-      targetId: bookingContext.targetId || null,
-      name: bookingContext.name || "",
-      activity: bookingContext.activity || activeActivity,
-      subcategory: bookingContext.subcategory || "",
-      targetRole: bookingContext.targetRole || "",
-      port: document.querySelector("#bookingPort").value.trim(),
-      date: document.querySelector("#bookingDate").value,
-      duration: durationValue,
-      days: durationValue === "multi" ? document.querySelector("#bookingDays").value : "",
-      boatType: bookingContext.activity === "boat_rental" ? "" : document.querySelector("#bookingBoat").value.trim(),
-      details: document.querySelector("#bookingDetails").value.trim()
-    };
-    try{ sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(draft)); }catch(_e){}
-    trackBookingEvent("booking_login_required", {
-      activity: draft.activity,
-      has_target: Boolean(draft.targetId)
-    });
-    closeModal("bookingModal");
-    openAccountModal("login");
-    msg.textContent = t("booking.needLogin");
-    return;
-  }
-  if(!currentProfile || currentProfile.suspended || !["client","admin","provider","skipper"].includes(currentProfile.role)){ msg.textContent = t("booking.needClient"); return; }
-  if(bookingContext.targetId && String(bookingContext.targetId)===String(currentUser.id)){msg.textContent=saleText("Vous ne pouvez pas réserver votre propre annonce.","You cannot book your own listing.","No puedes reservar tu propio anuncio.");return;}
+  clearTimeout(bookingProgressTimer);
   const isBoatRental = bookingContext.activity === "boat_rental";
   const boatType = isBoatRental ? (bookingContext.name || "") : document.querySelector("#bookingBoat").value.trim();
   const requestedPort = document.querySelector("#bookingPort").value.trim();
   const requestedDate = document.querySelector("#bookingDate").value;
   const details = sanitizeContactInfo(document.querySelector("#bookingDetails").value.trim());
-  // Une mission ne doit jamais être créée sans port, date ou description.
-  if(!requestedPort){ msg.textContent = t("booking.needPort"); return; }
-  if(!requestedDate){ msg.textContent = t("booking.needDate"); return; }
-  if(requestedDate < localDateStr()){ msg.textContent = t("booking.needFutureDate"); return; }
-  if(!details){ msg.textContent = t("booking.needDetails"); return; }
   const durationValue = document.querySelector("#bookingDuration").value;
-  let days = 1;
-  if(durationValue === "multi"){
-    days = Math.round(Number(document.querySelector("#bookingDays").value));
-    if(!Number.isFinite(days) || days < 2){ msg.textContent = t("booking.needDays"); return; }
+  const invalid=(field,message,stage)=>{
+    clearBookingFieldErrors();
+    msg.style.color="#b42318";msg.textContent=message;
+    bookingContext.lastStage=stage;saveBookingDraft();
+    trackBookingEvent("booking_progress",{stage});
+    const el=field&&document.getElementById(field);
+    if(el){
+      const error=document.createElement("p");error.id="sn-error-"+field;error.className="sn-booking-field-error";error.setAttribute("role","alert");error.textContent=message;
+      el.parentElement.append(error);el.setAttribute("aria-invalid","true");el.setAttribute("aria-describedby",error.id);msg.textContent="";
+      el.focus();el.scrollIntoView({block:"center",behavior:"smooth"});
+    }
+  };
+  if(!requestedPort){invalid("bookingPort",t("booking.needPort"),"validation_port");return;}
+  if(!requestedDate){invalid("bookingDate",t("booking.needDate"),"validation_date");return;}
+  if(requestedDate < localDateStr()){invalid("bookingDate",t("booking.needFutureDate"),"validation_future_date");return;}
+  if(!details){invalid("bookingDetails",t("booking.needDetails"),"validation_details");return;}
+  let days=1;
+  if(durationValue==="multi"){
+    days=Math.round(Number(document.querySelector("#bookingDays").value));
+    if(!Number.isFinite(days)||days<2){invalid("bookingDays",t("booking.needDays"),"validation_days");return;}
   }
+  if(!currentUser){
+    if(!saveBookingDraft(true)){msg.textContent=saleText("Le brouillon n’a pas pu être enregistré dans cet onglet. Réessayez après avoir autorisé le stockage du navigateur.","The draft could not be saved in this tab. Try again after allowing browser storage.","No se pudo guardar el borrador en esta pestaña. Permite el almacenamiento del navegador e inténtalo de nuevo.");return;}
+    bookingContext.lastStage="auth_required";
+    trackBookingEvent("booking_login_required",{stage:"auth_required",activity:bookingContext.activity||activeActivity,has_target:Boolean(bookingContext.targetId)});
+    closeModal("bookingModal");
+    openAccountModal("create","client");
+    showBookingAccountContext(true);
+    return;
+  }
+  if(!currentProfile||currentProfile.suspended||!["client","admin","provider","skipper"].includes(currentProfile.role)){invalid(null,t("booking.needClient"),"validation_account");return;}
+  if(bookingContext.targetId&&String(bookingContext.targetId)===String(currentUser.id)){invalid(null,saleText("Vous ne pouvez pas réserver votre propre annonce.","You cannot book your own listing.","No puedes reservar tu propio anuncio."),"validation_own_listing");return;}
+  clearBookingFieldErrors();
+  saveBookingDraft();
+  bookingContext.lastStage="submitted";
   msg.style.color = "";
   msg.textContent = t("booking.sending");
   submitBtn.disabled = true;
@@ -492,7 +576,7 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
       const path = `${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.\-_]/g,"_")}`;
       const {error: uploadError} = await db.storage.from("mission-photos").upload(path, file);
       if(uploadError){
-        trackBookingEvent("booking_failed", {stage:"photo_upload"});
+        bookingContext.lastStage="photo_upload";trackBookingEvent("booking_failed", {stage:"photo_upload"});
         msg.style.color = "#b42318"; msg.textContent = friendlyError(uploadError); submitBtn.disabled = false; return;
       }
       const {data: pub} = db.storage.from("mission-photos").getPublicUrl(path);
@@ -513,7 +597,7 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
         photo_urls: photoUrls,
         status: "open"
       }).select("id").single();
-      if(openError){msg.style.color="#b42318";msg.textContent=friendlyError(openError);submitBtn.disabled=false;return;}
+      if(openError){trackBookingEvent("booking_failed",{stage:"open_request_insert"});bookingContext.lastStage="open_request_insert";msg.style.color="#b42318";msg.textContent=friendlyError(openError);submitBtn.disabled=false;return;}
       trackBookingEvent("booking_created",{activity:"cleaning",source:"open_request",request_id:openRequest.id});
       bookingContext.sent=true;clearBookingDraft();
       document.querySelector("#bookingForm").style.display="none";
@@ -540,7 +624,7 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
     }
     const {data: createdMission, error} = await db.from("missions").insert(missionPayload).select("id").single();
     if(error){
-      trackBookingEvent("booking_failed", {stage:"mission_insert"});
+      bookingContext.lastStage="mission_insert";trackBookingEvent("booking_failed", {stage:"mission_insert"});
       msg.style.color = "#b42318"; msg.textContent = friendlyError(error); submitBtn.disabled = false; return;
     }
     trackBookingEvent("booking_created", {
@@ -555,7 +639,7 @@ document.querySelector("#bookingSubmit").addEventListener("click", async ()=>{
     document.querySelector("#bookingSuccess").style.display = "block";
   }catch(err){
     // Le bouton est réactivé en cas d'erreur (réseau, etc.) pour permettre un nouvel essai.
-    trackBookingEvent("booking_failed", {stage:"unexpected"});
+    bookingContext.lastStage="unexpected";trackBookingEvent("booking_failed", {stage:"unexpected"});
     msg.style.color = "#b42318";
     msg.textContent = friendlyError(err);
     submitBtn.disabled = false;
