@@ -465,11 +465,12 @@ async function loadLogbook(){
   const needsImmediateContent = Boolean(urlPort || urlActivity || urlPro);
   if(needsImmediateContent) await loadHomeContent();
   else setTimeout(loadHomeContent, 500);
-  if(currentUser && sessionStorage.getItem("skippernow-quick-request")) openQuickRequest();
+  refreshBookingDraftUI();
+  if(currentUser && hasPendingBookingAuth()) resumeBookingDraft();
 })();
 
 db.auth.onAuthStateChange(async (event, session)=>{
-  if(event === "SIGNED_OUT"){ currentUser = null; currentProfile = null; refreshAccountButton(); return; }
+  if(event === "SIGNED_OUT"){ currentUser = null; currentProfile = null; refreshAccountButton(); refreshBookingDraftUI(); return; }
   if(event === "PASSWORD_RECOVERY"){
     currentUser = session?.user || currentUser;
     document.querySelector("#recoveryMessage").textContent="";
