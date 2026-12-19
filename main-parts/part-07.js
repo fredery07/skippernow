@@ -641,12 +641,87 @@ function snAdminRentalReport(main,data){
   main.querySelector("[data-rental-period]").addEventListener("change",e=>{state.months=Number(e.target.value);snAdminRentalReport(main,data);main.querySelector("[data-rental-period]")?.focus();});
 }
 
+function snRenderAdminTraffic(main,s){
+  const L=saleText, n=value=>value===null||value===undefined?"—":new Intl.NumberFormat(currentLang||"fr").format(Math.max(0,Number(value)||0));
+  const shortDate=value=>{const d=new Date(value+"T12:00:00Z");return Number.isFinite(d.getTime())?d.toLocaleDateString(currentLang||"fr",{day:"2-digit",month:"2-digit",timeZone:"UTC"}):"—";};
+  const since=s.tracking_since?new Date(s.tracking_since+"T12:00:00Z").toLocaleDateString(currentLang||"fr",{timeZone:"UTC"}):"—";
+  const daily=Array.isArray(s.daily_30d)?s.daily_30d:[];
+  const ev=s.booking_events_30d||{};
+  const pages=Array.isArray(s.top_pages_30d)?s.top_pages_30d:[];
+  const card=(label,value,detail="",panel="",filter="")=>`<div class="kpi${panel?" sn-traffic-click":""}" ${panel?`tabindex="0" role="button" data-admin-panel="${panel}" ${filter?`data-admin-form-filter="${filter}"`:""}`:""}><div class="kpi-top"><span>${esc(label)}</span></div><strong>${esc(n(value))}</strong>${detail?`<small class="sn-traffic-kpi-detail">${esc(detail)}</small>`:""}</div>`;
+  const viewsLabel=L("pages vues","page views","páginas vistas");
+  const visitorsLabel=L("Visiteurs uniques estimés","Estimated unique visitors","Visitantes únicos estimados");
+  const last30=L("30 derniers jours glissants","Last 30 rolling days","Últimos 30 días móviles");
+  const todayText=L("Aujourd’hui","Today","Hoy");
+  const dayMax=Math.max(1,...daily.map(d=>Math.max(Number(d.views)||0,Number(d.visitors)||0)));
+  const dailyGraph=daily.length?`<div class="sn-traffic-graph-scroll"><div class="sn-traffic-graph" role="img" aria-label="${esc(L("Graphique des visiteurs et pages vues par jour. Le tableau détaillé est disponible ci-dessous.","Chart of visitors and page views by day. Detailed table available below.","Gráfico de visitantes y páginas vistas por día. La tabla detallada está debajo."))}">${daily.map((d,i)=>{const a=Math.max(0,Number(d.visitors)||0),b=Math.max(0,Number(d.views)||0);return `<div class="sn-traffic-day ${i===daily.length-1?"is-today":""}" title="${esc(shortDate(d.date)+" · "+n(a)+" "+visitorsLabel.toLowerCase()+" · "+n(b)+" "+viewsLabel)}"><div class="sn-traffic-pair"><i style="height:${100*a/dayMax}%"></i><i style="height:${100*b/dayMax}%"></i></div><small>${i%5===0||i===daily.length-1?esc(shortDate(d.date)):"&nbsp;"}</small></div>`;}).join("")}</div></div><details class="sn-traffic-details"><summary>${esc(L("Voir le détail de chaque journée","View each day","Ver el detalle de cada día"))}</summary><div class="sn-traffic-table-scroll"><table><thead><tr><th>${esc(L("Date","Date","Fecha"))}</th><th>${esc(visitorsLabel)}</th><th>${esc(L("Pages vues","Page views","Páginas vistas"))}</th></tr></thead><tbody>${[...daily].reverse().map((d,i)=>`<tr><th scope="row">${esc(shortDate(d.date))}${i===0?` · ${esc(todayText)}`:""}</th><td>${esc(n(d.visitors))}</td><td>${esc(n(d.views))}</td></tr>`).join("")}</tbody></table></div></details>`:`<div class="empty-note">${esc(L("Le détail journalier n’est pas encore disponible.","Daily breakdown is not yet available.","El detalle diario aún no está disponible."))}</div>`;
+  main.innerHTML=`
+    <div class="sn-traffic-dashboard">
+      <section>
+        <div class="dash-section-title">${esc(L("Audience du site","Website audience","Audiencia del sitio"))}</div>
+        <div class="kpi-grid">
+          ${card(L("Visiteurs uniques aujourd’hui","Unique visitors today","Visitantes únicos hoy"),s.visitors_today,`${n(s.views_today)} ${viewsLabel} · ${L("hier","yesterday","ayer")} : ${n(s.visitors_yesterday)}`)}
+          ${card(L("Visiteurs uniques · 7 j","Unique visitors · 7d","Visitantes únicos · 7 d"),s.visitors_7d,`${n(s.views_7d)} ${viewsLabel}`)}
+          ${card(L("Visiteurs uniques · 30 j","Unique visitors · 30d","Visitantes únicos · 30 d"),s.visitors_30d,`${n(s.views_30d)} ${viewsLabel}`)}
+          ${card(L("Visiteurs uniques · 365 j","Unique visitors · 365d","Visitantes únicos · 365 d"),s.visitors_year,L("Suivi depuis ","Tracking since ","Seguimiento desde ")+since)}
+        </div>
+        <p class="sn-traffic-help">${esc(L("Un visiteur unique correspond à un identifiant de navigateur, pas nécessairement à une personne. Plusieurs consultations peuvent produire plusieurs pages vues. Les visites des administrateurs connectés ne sont plus enregistrées à partir de cette mise à jour ; les anciennes visites, les robots et les tests non connectés peuvent encore être comptés.","A unique visitor is a browser ID, not necessarily a person. Multiple visits can produce multiple page views. Signed-in admin visits are excluded from new records from this update; older visits, bots and signed-out tests may still be counted.","Un visitante único es un identificador de navegador, no necesariamente una persona. Varias consultas pueden generar varias páginas vistas. Las visitas de administradores conectados se excluyen a partir de esta actualización; las antiguas, los robots y las pruebas sin sesión pueden seguir contándose."))}</p>
+      </section>
+      <section class="sn-traffic-section">
+        <div class="sn-traffic-heading"><div><h3>${esc(L("Fréquentation jour par jour","Daily traffic","Tráfico diario"))}</h3><p>${esc(L("30 jours calendaires · heure de Paris · aujourd’hui inclus","30 calendar days · Paris time · includes today","30 días naturales · hora de París · incluye hoy"))}</p></div></div>
+        <div class="sn-traffic-legend"><span><i></i>${esc(visitorsLabel)}</span><span><i></i>${esc(L("Pages vues","Page views","Páginas vistas"))}</span></div>
+        ${dailyGraph}
+        <p class="sn-traffic-help">${esc(L("Un même navigateur qui revient plusieurs jours apparaît chaque jour, mais une seule fois dans le total unique de la période. Aujourd’hui est encore en cours.","A browser returning on multiple days appears each day but only once in the period's unique total. Today is still in progress.","Un navegador que vuelve varios días aparece cada día, pero una sola vez en el total único del período. Hoy aún no ha terminado."))}</p>
+      </section>
+      <section>
+        <div class="dash-section-title">${esc(L("Intérêt et conversion · 30 jours","Interest and conversion · 30 days","Interés y conversión · 30 días"))}</div>
+        <div class="kpi-grid">
+          ${card(L("Visiteurs ayant ouvert un formulaire","Visitors opening a form","Visitantes que abrieron un formulario"),s.form_visitors_30d,L("Identifiants distincts","Distinct IDs","Identificadores distintos"),"forms","booking_opened")}
+          ${card(L("Ouvertures de formulaire","Form openings","Aperturas de formulario"),ev.booking_opened??0,L("Événements enregistrés","Recorded events","Eventos registrados"),"forms","booking_opened")}
+          ${card(L("Nouveaux comptes","New accounts","Nuevas cuentas"),s.accounts_30d,L("Comptes effectivement créés","Accounts actually created","Cuentas realmente creadas"),"users")}
+          ${card(L("Demandes enregistrées","Requests recorded","Solicitudes registradas"),s.actual_requests_30d??ev.booking_created,L("Tous parcours de réservation","All booking flows","Todos los flujos de reserva"))}
+        </div>
+        <div class="sn-traffic-section sn-traffic-funnel">
+          <h3>${esc(L("Suivi des formulaires","Form tracking","Seguimiento de formularios"))}</h3>
+          <div class="sn-traffic-funnel-grid">
+            ${card(L("Connexion demandée","Login required","Se requiere sesión"),ev.booking_login_required??0,"","forms","booking_login_required")}
+            ${card(L("Envois tentés","Submissions attempted","Intentos de envío"),ev.booking_submitted??0,"","forms","booking_submitted")}
+            ${card(L("Échecs d’envoi","Submission failures","Errores de envío"),ev.booking_failed??0,"","forms","booking_failed")}
+          </div>
+          <p class="sn-traffic-help">${esc(L("Les ouvertures, connexions et tentatives sont des événements, pas des clients distincts. Aucune raison d’abandon ne peut être déduite automatiquement.","Openings, logins and attempts are events, not distinct clients. The reason for abandonment cannot be inferred automatically.","Las aperturas, sesiones e intentos son eventos, no clientes distintos. No se puede deducir automáticamente el motivo del abandono."))}</p>
+        </div>
+      </section>
+      <section>
+        <div class="dash-section-title">${esc(L("Activité professionnelle","Professional activity","Actividad profesional"))}</div>
+        <div class="kpi-grid">
+          ${card(L("Missions terminées","Completed jobs","Servicios terminados"),s.completed_30d,last30,"missions")}
+          ${card(L("Skippers et prestataires vérifiés","Verified skippers and providers","Patrones y proveedores verificados"),s.verified_pros_total,L("Total actuel · toutes dates","Current total · all dates","Total actual · todas las fechas"),"users")}
+        </div>
+      </section>
+      <section class="sn-traffic-section">
+        <div class="sn-traffic-heading"><div><h3>${esc(L("Pages les plus consultées","Most viewed pages","Páginas más consultadas"))}</h3><p>${esc(last30+" · "+n(s.views_30d)+" "+viewsLabel)}</p></div></div>
+        ${pages.length?`<div class="sn-traffic-pages">${pages.map(p=>{const path=String(p.path||""),safe=/^\/(?![\\/])/.test(path),pct=Number(s.views_30d)>0?Math.min(100,100*(Number(p.views)||0)/Number(s.views_30d)):0;return `<div class="sn-traffic-page" ${safe?`tabindex="0" role="button" data-open-path="${esc(path)}"`:""}><div><span>${esc(path==="/"?L("Accueil","Home","Inicio"):path)}</span><b>${esc(n(p.views))}</b></div><div class="sn-traffic-track"><i style="width:${pct}%"></i></div></div>`;}).join("")}</div>`:`<div class="empty-note">${esc(t("dash.noViewsYet"))}</div>`}
+      </section>
+    </div>`;
+}
+
 async function renderAdminPanel(panel){
   refreshDashboardIdentity(panel);
   const main = document.querySelector("#dashMain");
   if(!main||currentProfile?.role!=="admin")return;
+  main.snTrafficToken=null;
   if(panel==="business-reviews"){await snRenderBusinessAdmin(main);return;}
   const adminId=currentUser?.id;
+  if(panel==="traffic"){
+    main.innerHTML='<div class="empty-note">'+esc(t("dash.loading"))+'</div>';
+    const token=Symbol("traffic-render");
+    main.snTrafficToken=token;
+    const {data,error}=await db.rpc("get_traffic_stats");
+    if(!main.isConnected||currentUser?.id!==adminId||currentProfile?.role!=="admin"||main.snTrafficToken!==token)return;
+    if(error){main.innerHTML='<div class="empty-note" role="alert">'+esc(friendlyError(error))+'</div>';return;}
+    snRenderAdminTraffic(main,data||{});
+    return;
+  }
   if(panel==="rentalFinance"){
     const {data,error}=await db.rpc("sn_admin_rental_report_v1");
     if(error)throw error;
@@ -742,50 +817,6 @@ async function renderAdminPanel(panel){
           </section>
         </div>
       </div>`;
-  }else if(panel === "traffic"){
-    // Les statistiques sont agrégées côté serveur par la RPC admin
-    // get_traffic_stats() : le dashboard ne télécharge plus toute la table
-    // page_views (elle peut contenir des dizaines de milliers de lignes).
-    const {data: stats, error: statsError} = await db.rpc("get_traffic_stats");
-    if(statsError){
-      main.innerHTML = `<div class="empty-note">${esc(friendlyError(statsError))}</div>`;
-      return;
-    }
-    const s = stats || {};
-    const now = Date.now();
-    const isWithin30Days = value => value && (now - new Date(value).getTime()) < 30*24*60*60*1000;
-    const accounts30 = profiles.filter(p=>isWithin30Days(p.created_at)).length;
-    const requests30 = missions.filter(m=>isWithin30Days(m.created_at)).length;
-    const completed30 = missions.filter(m=>m.status === "completed" && isWithin30Days(m.updated_at || m.created_at)).length;
-    const verifiedPros = profiles.filter(p=>p.verified && ["skipper","provider"].includes(p.role)).length;
-    const topPages = Array.isArray(s.top_pages_30d) ? s.top_pages_30d : [];
-    const bookingEvents = s.booking_events_30d || {};
-    const trackingSinceText = s.tracking_since ? new Date(s.tracking_since).toLocaleDateString(currentLang) : t("dash.trackingSinceUnknown");
-    main.innerHTML = `
-      <div class="note-box">${esc(t("dash.visitorsTrackingNote",{date: trackingSinceText}))}</div>
-      <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-top"><span>${esc(t("dash.kpiVisitorsToday"))}</span></div><strong>${s.visitors_today ?? 0}</strong></div>
-        <div class="kpi"><div class="kpi-top"><span>${esc(t("dash.kpiVisitors7d"))}</span></div><strong>${s.visitors_7d ?? 0}</strong></div>
-        <div class="kpi"><div class="kpi-top"><span>${esc(t("dash.kpiVisitors30d"))}</span></div><strong>${s.visitors_30d ?? 0}</strong></div>
-        <div class="kpi"><div class="kpi-top"><span>${esc(t("dash.kpiVisitorsYear"))}</span></div><strong>${s.visitors_year ?? 0}</strong></div>
-      </div>
-      <div class="dash-section-title">${esc(t("dash.performance30d"))}</div>
-      <div class="kpi-grid">
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="users"><div class="kpi-top"><span>${esc(t("dash.kpiAccounts30d"))}</span></div><strong>${accounts30}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="missions"><div class="kpi-top"><span>${esc(t("dash.kpiRequests30d"))}</span></div><strong>${requests30}</strong></div>
-        <div class="kpi kpi--good" tabindex="0" role="button" data-admin-panel="missions"><div class="kpi-top"><span>${esc(t("dash.kpiCompleted30d"))}</span></div><strong>${completed30}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="users"><div class="kpi-top"><span>${esc(t("stats.pros"))}</span></div><strong>${verifiedPros}</strong></div>
-      </div>
-      <div class="dash-section-title">${esc(t("dash.bookingFunnelTitle"))}</div>
-      <div class="kpi-grid">
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="forms" data-admin-form-filter="booking_opened"><div class="kpi-top"><span>${esc(t("dash.bookingOpened"))}</span></div><strong>${Number(bookingEvents.booking_opened || 0)}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="forms" data-admin-form-filter="booking_login_required"><div class="kpi-top"><span>${esc(t("dash.bookingLoginRequired"))}</span></div><strong>${Number(bookingEvents.booking_login_required || 0)}</strong></div>
-        <div class="kpi" tabindex="0" role="button" data-admin-panel="forms" data-admin-form-filter="booking_submitted"><div class="kpi-top"><span>${esc(t("dash.bookingSubmitted"))}</span></div><strong>${Number(bookingEvents.booking_submitted || 0)}</strong></div>
-        <div class="kpi kpi--good" tabindex="0" role="button" data-admin-panel="forms" data-admin-form-filter="booking_created"><div class="kpi-top"><span>${esc(t("dash.bookingCreated"))}</span></div><strong>${Number(bookingEvents.booking_created || 0)}</strong></div>
-        <div class="kpi ${Number(bookingEvents.booking_failed || 0) ? 'kpi--danger' : ''}" tabindex="0" role="button" data-admin-panel="forms" data-admin-form-filter="booking_failed"><div class="kpi-top"><span>${esc(t("dash.bookingFailed"))}</span></div><strong>${Number(bookingEvents.booking_failed || 0)}</strong></div>
-      </div>
-      <div class="dash-section-title">${esc(t("dash.topPagesTitle"))}${Number.isFinite(s.views_30d) ? ` · ${esc(t("dash.pageViews30d",{count:s.views_30d}))}` : ""}</div>
-      ${topPages.length ? `<div class="traffic-table">${topPages.map(p=>`<div class="traffic-row" tabindex="0" role="button" data-open-path="${esc(p.path)}"><span class="traffic-path">${esc(p.path)}</span><span class="traffic-count">${p.views}</span></div>`).join("")}</div>` : `<div class="empty-note">${esc(t("dash.noViewsYet"))}</div>`}`;
   }else if(panel === "forms"){
     main.innerHTML = `<div class="empty-note">${esc(t("dash.loading"))}</div>`;
     try{
