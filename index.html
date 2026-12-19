@@ -75,6 +75,50 @@
   #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-side::-webkit-scrollbar-thumb {background:#86bfc4;border-radius:8px;}
   #dashboardModal .dash-shell:not(.sn-unified-shell) > .dash-main::-webkit-scrollbar-thumb {background:#7c9da7;border-radius:8px;}
 }
+
+/* Admin traffic: audience, daily comparisons and conversion. */
+#dashboardModal .sn-traffic-dashboard{display:grid;gap:22px;min-width:0}
+#dashboardModal .sn-traffic-dashboard section{min-width:0}
+#dashboardModal .sn-traffic-dashboard .dash-section-title{margin:0 0 12px}
+#dashboardModal .sn-traffic-dashboard .kpi-grid{margin:0}
+#dashboardModal .sn-traffic-kpi-detail{display:block;color:#56717a;font-size:12px;line-height:1.45;margin-top:8px}
+#dashboardModal .sn-traffic-help{font-size:13px;color:#57717a;line-height:1.55;margin:10px 0 0}
+#dashboardModal .sn-traffic-section{background:#fff;border:1px solid #dfe8ec;border-radius:17px;padding:18px;min-width:0}
+#dashboardModal .sn-traffic-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#dashboardModal .sn-traffic-heading h3,#dashboardModal .sn-traffic-funnel h3{margin:0 0 5px;font-size:18px;color:#103548}
+#dashboardModal .sn-traffic-heading p{margin:0;color:#57717a;font-size:12px}
+#dashboardModal .sn-traffic-legend{display:flex;gap:18px;flex-wrap:wrap;margin:15px 0 10px;font-size:12px;color:#34535f}
+#dashboardModal .sn-traffic-legend span{display:inline-flex;align-items:center;gap:6px}
+#dashboardModal .sn-traffic-legend i{width:12px;height:12px;border-radius:3px;background:#087d91}
+#dashboardModal .sn-traffic-legend span+span i{background:#93cfd8}
+#dashboardModal .sn-traffic-graph-scroll{overflow-x:auto;max-width:100%;padding-bottom:4px}
+#dashboardModal .sn-traffic-graph{display:grid;grid-template-columns:repeat(30,minmax(15px,1fr));gap:4px;min-width:570px;align-items:end}
+#dashboardModal .sn-traffic-day{min-width:0;padding:3px 1px;border-radius:4px}
+#dashboardModal .sn-traffic-day.is-today{background:#e8f7f8}
+#dashboardModal .sn-traffic-pair{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:132px;border-bottom:1px solid #bdcfd5;background:repeating-linear-gradient(to top,transparent 0,transparent 32px,#edf3f5 32px,#edf3f5 33px)}
+#dashboardModal .sn-traffic-pair i{display:block;background:#087d91;border-radius:3px 3px 0 0;width:44%;max-width:15px}
+#dashboardModal .sn-traffic-pair i+i{background:#93cfd8}
+#dashboardModal .sn-traffic-day small{display:block;white-space:nowrap;font-size:10px;color:#425f69;margin-top:7px;line-height:1.4}
+#dashboardModal .sn-traffic-details{margin-top:13px;font-size:13px;color:#155669}
+#dashboardModal .sn-traffic-details summary{cursor:pointer;font-weight:650}
+#dashboardModal .sn-traffic-table-scroll{overflow:auto;max-height:380px;margin-top:9px}
+#dashboardModal .sn-traffic-details table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;color:#183849}
+#dashboardModal .sn-traffic-details th,#dashboardModal .sn-traffic-details td{padding:9px 10px;text-align:right;border-bottom:1px solid #e8eef0}
+#dashboardModal .sn-traffic-details th:first-child{text-align:left}
+#dashboardModal .sn-traffic-details thead th{position:sticky;top:0;background:#f2f7f8}
+#dashboardModal .sn-traffic-funnel{margin-top:12px}
+#dashboardModal .sn-traffic-funnel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:10px}
+#dashboardModal .sn-traffic-funnel-grid .kpi{box-shadow:none;background:#f6fafb}
+#dashboardModal .sn-traffic-click{cursor:pointer}
+#dashboardModal .sn-traffic-pages{display:grid;gap:13px;margin-top:15px}
+#dashboardModal .sn-traffic-page{padding:2px 0;min-width:0}
+#dashboardModal .sn-traffic-page[role=button]{cursor:pointer}
+#dashboardModal .sn-traffic-page[role=button]:hover span{text-decoration:underline}
+#dashboardModal .sn-traffic-page>div:first-child{display:flex;gap:12px;justify-content:space-between;align-items:baseline;color:#173b4c;font-size:13px}
+#dashboardModal .sn-traffic-page span{overflow-wrap:anywhere;min-width:0}
+#dashboardModal .sn-traffic-track{height:6px;background:#edf3f5;border-radius:5px;margin-top:5px;overflow:hidden}
+#dashboardModal .sn-traffic-track i{height:100%;display:block;background:#0d8193;border-radius:5px}
+@media(max-width:650px){#dashboardModal .sn-traffic-section{padding:13px}#dashboardModal .sn-traffic-dashboard{gap:17px}}
 </style>
 
 <style id="sn-fleet-promo-style">
@@ -1680,7 +1724,7 @@ body:has(#dashboardModal.sn-admin-mode.open) #faqBubble{display:none!important}
 <script src="/business-verification.js?v=20261217-provider-v3" defer></script>
 <script src="/main-parts/part-05.js?v=20261219-booking-conversion-v1" defer></script>
 <script src="/main-parts/part-06.js?v=20261214-fleet-ai-v2" defer></script>
-<script src="/main-parts/part-07.js?v=20261219-booking-conversion-v1" defer></script>
+<script src="/main-parts/part-07.js?v=20261219-traffic-v1" defer></script>
 <script src="/main-parts/part-08.js?v=20261216-admin-filters-v1" defer></script>
 <script src="/main-parts/part-09.js?v=20261214-provider-import-v1" defer></script>
 <script src="/main-parts/part-10.js?v=20261219-booking-conversion-v1" defer></script>
